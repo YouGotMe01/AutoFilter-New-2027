@@ -19,7 +19,7 @@ home_template = """
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SL Bot</title>
+    <title>Isaimini Prime Bot</title>
     <style>
         /* Add your CSS styles for the chatbot title and image here */
         /* Example styles for the title */
