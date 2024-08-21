@@ -1597,14 +1597,27 @@ async def auto_filter(client, msg, spoll=False):
             return
         if len(message.text) < 100:
             search = message.text
-            files, offset, total_results = await get_search_results(message.chat.id ,search.lower(), offset=0, filter=True)
+            search = search.lower()
+            find = search.split(" ")
+            search = ""
+            removes = ["in","upload", "series", "full", "horror", "thriller", "mystery", "print", "file"]
+            for x in find:
+                if x in removes:
+                    continue
+                else:
+                    search = search + x + " "
+            search = re.sub(r"\b(pl(i|e)*?(s|z+|ease|se|ese|(e+)s(e)?)|((send|snd|giv(e)?|gib)(\sme)?)|movie(s)?|new|latest|bro|bruh|broh|helo|that|find|dubbed|link|venum|iruka|pannunga|pannungga|anuppunga|anupunga|anuppungga|anupungga|film|undo|kitti|kitty|tharu|kittumo|kittum|movie|any(one)|with\ssubtitle(s)?)", "", search, flags=re.IGNORECASE)
+            search = re.sub(r"\s+", " ", search).strip()
+            search = search.replace("-", " ")
+            search = search.replace(":", "")
+            search = search.replace(".", "")
+            files, offset, total_results = await get_search_results(message.chat.id ,search, offset=0, filter=True)
+            settings = await get_settings(message.chat.id)
             if not files:
                 if settings["spell_check"]:
                     await stick.delete()
                     return await advantage_spell_chok(client, msg)
                 else:
-                    if NO_RESULTS_MSG:
-                        await client.send_message(chat_id=LOG_CHANNEL, text=(script.NORSLTS.format(reqstr.id, reqstr.mention, search)))
                     await stick.delete()
                     return
         else:
@@ -1904,11 +1917,26 @@ async def advantage_spell_chok(client, message):
             pass
         return
 
+    valid_movies = [movie for movie in movielist if len(f"spolling#{user}#{movie}") <= 64]
+    
+    if not valid_movies:
+        n = await message.reply_photo(
+            photo=SPELL_IMG, 
+            caption=script.I_CUDNT.format(search),
+            reply_markup=InlineKeyboardMarkup(button)
+        )
+        await asyncio.sleep(60)
+        await n.delete()
+        try:
+            await message.delete()
+        except:
+            pass
+        return
+
     buttons = []
-    for movie in movielist:
+    for movie in valid_movies:
         callback_data = f"spolling#{user}#{movie}"
-        if len(callback_data) < 64:
-            buttons.append([InlineKeyboardButton(text=movie.strip(), callback_data=callback_data)])
+        buttons.append([InlineKeyboardButton(text=movie.strip(), callback_data=callback_data)])
 
     buttons.append([InlineKeyboardButton("🚫 ᴄʟᴏsᴇ 🚫", callback_data="close_data")])
 
@@ -1922,7 +1950,7 @@ async def advantage_spell_chok(client, message):
     try:
         await message.delete()
     except:
-        pass      
+        pass    
 
 async def manual_filters(client, message, text=False):
     settings = await get_settings(message.chat.id)
