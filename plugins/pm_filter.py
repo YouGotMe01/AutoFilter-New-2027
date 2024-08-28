@@ -1600,7 +1600,7 @@ async def auto_filter(client, msg, spoll=False):
             search = search.lower()
             find = search.split(" ")
             search = ""
-            removes = ["in","upload", "series", "full", "horror", "thriller", "mystery", "print", "file", "movie"]
+            removes = ["in","upload", "series", "full", "horror", "thriller", "mystery", "print", "file", "movie", "dub", "download"]
             for x in find:
                 if x in removes:
                     continue
