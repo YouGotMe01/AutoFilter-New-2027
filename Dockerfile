@@ -10,6 +10,6 @@ WORKDIR /PiroAutoFilterBot
 
 COPY . .
 
-EXPOSE 9077
+EXPOSE 10004
 
 CMD ["python3", "bot.py"]
