@@ -104,7 +104,7 @@ async def gfilter_stats():
     totalcount = 0
     for collection in collections:
         mycol = mydb[collection]
-        count = mycol.count()
+        count = await mycol.count_documents()
         totalcount += count
 
     totalcollections = len(collections)
