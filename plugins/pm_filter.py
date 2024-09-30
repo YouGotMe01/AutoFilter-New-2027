@@ -1219,7 +1219,7 @@ async def cb_handler(client: Client, query: CallbackQuery):
                     InlineKeyboardButton('★⭕ ᴄʜᴀɴɴᴇʟ ⭕★', url="https://t.me/isaimini_updates"),
                     InlineKeyboardButton('★⭕ ᴅᴀɪʟʏ ᴜᴘᴅᴀᴛᴇs ⭕★', url=f"https://t.me/isaimini_daily_update")
                 ],[
-                    InlineKeyboardButton(']|I{•---» ᴍᴏᴠɪᴇ sᴇᴀʀᴄʜɪɴɢ ɢʀᴏᴜᴘ ʟɪɴᴋs «---•}I|[', url="https://t.me/isaimini_updates/110")
+                    InlineKeyboardButton(']|I{•---» ᴍᴏᴠɪᴇ sᴇᴀʀᴄʜɪɴɢ ɢʀᴏᴜᴘ ʟɪɴᴋs «---•}I|[', url="https://t.me/movie_request_group_links")
                 ],[
                     InlineKeyboardButton('★♻️ ʜᴇʟᴘ ♻️★', callback_data='help'),
                     InlineKeyboardButton('★♻️ ᴀʙᴏᴜᴛ ♻️★', callback_data='about'),
@@ -2173,7 +2173,7 @@ async def global_filters(client, message, text=False):
                                         await auto_filter(client, message)
                                         try:
                                             if settings['auto_delete']:
-                                                await asyncio.sleep(300)
+                                                await asyncio.sleep(3)
                                                 await piroxrk.delete()
                                         except KeyError:
                                             grpid = await active_connection(str(message.from_user.id))
@@ -2185,14 +2185,14 @@ async def global_filters(client, message, text=False):
                                     else:
                                         try:
                                             if settings['auto_delete']:
-                                                await asyncio.sleep(300)
+                                                await asyncio.sleep(3)
                                                 await piroxrk.delete()
                                         except KeyError:
                                             grpid = await active_connection(str(message.from_user.id))
                                             await save_group_settings(grpid, 'auto_delete', True)
                                             settings = await get_settings(message.chat.id)
                                             if settings['auto_delete']:
-                                                await asyncio.sleep(300)
+                                                await asyncio.sleep(3)
                                                 await piroxrk.delete()
                                 except KeyError:
                                     grpid = await active_connection(str(message.from_user.id))
@@ -2203,14 +2203,14 @@ async def global_filters(client, message, text=False):
                             else:
                                 try:
                                     if settings['auto_delete']:
-                                        await asyncio.sleep(300)
+                                        await asyncio.sleep(3)
                                         await piroxrk.delete()
                                 except KeyError:
                                     grpid = await active_connection(str(message.from_user.id))
                                     await save_group_settings(grpid, 'auto_delete', True)
                                     settings = await get_settings(message.chat.id)
                                     if settings['auto_delete']:
-                                        await asyncio.sleep(300)
+                                        await asyncio.sleep(3)
                                         await piroxrk.delete()
                             
                         else:
@@ -2230,26 +2230,26 @@ async def global_filters(client, message, text=False):
                                         await auto_filter(client, message)
                                         try:
                                             if settings['auto_delete']:
-                                                await asyncio.sleep(300)
+                                                await asyncio.sleep(3)
                                                 await piroxrk.delete()
                                         except KeyError:
                                             grpid = await active_connection(str(message.from_user.id))
                                             await save_group_settings(grpid, 'auto_delete', True)
                                             settings = await get_settings(message.chat.id)
                                             if settings['auto_delete']:
-                                                await asyncio.sleep(300)
+                                                await asyncio.sleep(3)
                                                 await piroxrk.delete()
                                     else:
                                         try:
                                             if settings['auto_delete']:
-                                                await asyncio.sleep(300)
+                                                await asyncio.sleep(3)
                                                 await piroxrk.delete()
                                         except KeyError:
                                             grpid = await active_connection(str(message.from_user.id))
                                             await save_group_settings(grpid, 'auto_delete', True)
                                             settings = await get_settings(message.chat.id)
                                             if settings['auto_delete']:
-                                                await asyncio.sleep(300)
+                                                await asyncio.sleep(3)
                                                 await piroxrk.delete()
                                 except KeyError:
                                     grpid = await active_connection(str(message.from_user.id))
@@ -2260,14 +2260,14 @@ async def global_filters(client, message, text=False):
                             else:
                                 try:
                                     if settings['auto_delete']:
-                                        await asyncio.sleep(300)
+                                        await asyncio.sleep(3)
                                         await piroxrk.delete()
                                 except KeyError:
                                     grpid = await active_connection(str(message.from_user.id))
                                     await save_group_settings(grpid, 'auto_delete', True)
                                     settings = await get_settings(message.chat.id)
                                     if settings['auto_delete']:
-                                        await asyncio.sleep(300)
+                                        await asyncio.sleep(3)
                                         await piroxrk.delete()
 
                     elif btn == "[]":
@@ -2285,14 +2285,14 @@ async def global_filters(client, message, text=False):
                                     await auto_filter(client, message)
                                     try:
                                         if settings['auto_delete']:
-                                            await asyncio.sleep(300)
+                                            await asyncio.sleep(3)
                                             await piroxrk.delete()
                                     except KeyError:
                                         grpid = await active_connection(str(message.from_user.id))
                                         await save_group_settings(grpid, 'auto_delete', True)
                                         settings = await get_settings(message.chat.id)
                                         if settings['auto_delete']:
-                                            await asyncio.sleep(300)
+                                            await asyncio.sleep(3)
                                             await piroxrk.delete()
                                 else:
                                     try:
@@ -2304,7 +2304,7 @@ async def global_filters(client, message, text=False):
                                         await save_group_settings(grpid, 'auto_delete', True)
                                         settings = await get_settings(message.chat.id)
                                         if settings['auto_delete']:
-                                            await asyncio.sleep(300)
+                                            await asyncio.sleep(3)
                                             await piroxrk.delete()
                             except KeyError:
                                 grpid = await active_connection(str(message.from_user.id))
@@ -2315,14 +2315,14 @@ async def global_filters(client, message, text=False):
                         else:
                             try:
                                 if settings['auto_delete']:
-                                    await asyncio.sleep(300)
+                                    await asyncio.sleep(3)
                                     await piroxrk.delete()
                             except KeyError:
                                 grpid = await active_connection(str(message.from_user.id))
                                 await save_group_settings(grpid, 'auto_delete', True)
                                 settings = await get_settings(message.chat.id)
                                 if settings['auto_delete']:
-                                    await asyncio.sleep(300)
+                                    await asyncio.sleep(3)
                                     await piroxrk.delete()
 
                     else:
@@ -2341,14 +2341,14 @@ async def global_filters(client, message, text=False):
                                     await auto_filter(client, message)
                                     try:
                                         if settings['auto_delete']:
-                                            await asyncio.sleep(300)
+                                            await asyncio.sleep(3)
                                             await piroxrk.delete()
                                     except KeyError:
                                         grpid = await active_connection(str(message.from_user.id))
                                         await save_group_settings(grpid, 'auto_delete', True)
                                         settings = await get_settings(message.chat.id)
                                         if settings['auto_delete']:
-                                            await asyncio.sleep(300)
+                                            await asyncio.sleep(3)
                                             await piroxrk.delete()
                                 else:
                                     try:
@@ -2360,7 +2360,7 @@ async def global_filters(client, message, text=False):
                                         await save_group_settings(grpid, 'auto_delete', True)
                                         settings = await get_settings(message.chat.id)
                                         if settings['auto_delete']:
-                                            await asyncio.sleep(300)
+                                            await asyncio.sleep(3)
                                             await piroxrk.delete()
                             except KeyError:
                                 grpid = await active_connection(str(message.from_user.id))
@@ -2378,7 +2378,7 @@ async def global_filters(client, message, text=False):
                                 await save_group_settings(grpid, 'auto_delete', True)
                                 settings = await get_settings(message.chat.id)
                                 if settings['auto_delete']:
-                                    await asyncio.sleep(300)
+                                    await asyncio.sleep(3)
                                     await piroxrk.delete()
 
                 except Exception as e:
