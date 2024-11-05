@@ -172,7 +172,7 @@ async def start(client, message):
         return
 
     if data.split("-", 1)[0] == "SEARCH":
-        stick = await message.reply_sticker(sticker="CAACAgUAAx0CZjyOqQACMCpl_EX_Ak6ilEi7sdys1ec9ozSwvQAC3AIAAq9qOVVmHNMuomHDLB4E")
+        stick = await message.reply_sticker(sticker="CAACAgUAAyEFAASPEsRdAAMDZyoXgs_EG_JVNPlDspojKwgkXo4AAiQTAAJM0EhUV_t4MXghJ8MeBA")
         await asyncio.sleep(1)
         title = data.split("-", 1)[1]
         mov_name = title.replace("_", " ")
