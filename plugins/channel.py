@@ -38,7 +38,7 @@ async def media(bot, message):
                 caption += f"🎙️<u>𝐋𝐚𝐧𝐠𝐮𝐚𝐠𝐞</u> : {languages_str}</blockquote>\n"
             else:
                 caption += f"</blockquote>\n"
-            caption += "Copy & Paste In Group To Search\n---»<a href=https://t.me/movie_request_group_links> ᴍᴏᴠɪᴇ sᴇᴀʀᴄʜɪɴɢ ɢʀᴏᴜᴘ ʟɪɴᴋs </a>«---</b>"
+            caption += "Copy only Movie Name & Paste In\n---»<a href=https://t.me/movie_request_group_links> ᴍᴏᴠɪᴇ sᴇᴀʀᴄʜɪɴɢ ɢʀᴏᴜᴘ ʟɪɴᴋs </a>«---</b>"
             search = f"{mv_naam} {year}" if year is not None else mv_naam
             movies = await get_poster(search)
             search_with_underscore = search.replace(" ", "_")
