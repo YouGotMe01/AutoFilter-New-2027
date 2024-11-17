@@ -14,4 +14,3 @@ shortzy
 aiohttp
 aiofiles
 psutil==5.9.4
-telegraph
