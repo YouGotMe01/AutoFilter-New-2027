@@ -38,7 +38,7 @@ CAP = {}
 
 @Client.on_callback_query(filters.regex(r"^stream"))
 async def stream_downloader(bot, query):
-    if IS_STREAM == False:
+    if not IS_STREAM:
         await query.answer("Streaming Feature is Temporarily Disabled Due to Budget Problem 😓",show_alert=True)
         return
     file_id = query.data.split('#', 1)[1]
