@@ -85,7 +85,7 @@ SHORTLINK_URL = environ.get("SHORTLINK_URL", "instantearn.in")
 SHORTLINK_API = environ.get("SHORTLINK_API", "85738b1e5dc3dc11333d57b84db5200978d82ec7")
 VERIFY_EXPIRE = int(environ.get('VERIFY_EXPIRE', 86400)) # Add time in seconds
 IS_VERIFY = is_enabled(environ.get("IS_VERIFY", "True"), False)
-DAILY_UPDATE_LINK = environ.get("DAILY_UPDATE_LINK", "https://t.me/isaimini_daily_update")
+DAILY_UPDATE_LINK = environ.get("DAILY_UPDATE_LINK", "https://telegram.me/+QWXsN89I2OlhMDc1")
 IS_STREAM = is_enabled((environ.get('IS_STREAM', "True")), True)
 
 LOG_STR = "Current Cusomized Configurations are:-\n"
