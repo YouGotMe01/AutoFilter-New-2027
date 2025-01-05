@@ -167,7 +167,7 @@ async def start(client, message):
         ],[
             InlineKeyboardButton(']|I{•------» 𝚃𝚞𝚝𝚘𝚛𝚒𝚊𝚕 «------•}I|[', url="https://t.me/how_to_download_isaimini/10")
         ]]
-        await message.reply(f"Your Token is expired, Refresh your token and try again.\n\nToken Timeout: {get_readable_time(VERIFY_EXPIRE)}\n<blockquote expandable>What is the token?\n\nToken is the Key to use the bot. If you pass 1 ad, you can use the bot for {get_readable_time(VERIFY_EXPIRE)} with all Benifits. This helps Bot Owner for the Bot Hosting!</blockquote>", reply_markup=InlineKeyboardMarkup(btn), quote=True, protect_content=False)
+        await message.reply(f"Your Token is expired, Refresh your token and try again.\n\nToken Timeout: {get_readable_time(VERIFY_EXPIRE)}\n<blockquote expandable>What is the token?\n\nToken is the Key to use the bot. If you pass 1 ad, you can use the bot for {get_readable_time(VERIFY_EXPIRE)} with all Benifits. This helps Bot Owner for the Bot Hosting!</blockquote>", reply_markup=InlineKeyboardMarkup(btn), quote=True, protect_content=True)
         return
 
     if data.split("-", 1)[0] == "SEARCH":
@@ -229,7 +229,7 @@ async def start(client, message):
             btn.append(
                 [InlineKeyboardButton(text="❌ 𝖭𝗈 𝖬𝗈𝗋𝖾 𝖯𝖺𝗀𝖾𝗌 𝖠𝗏𝖺𝗂𝗅𝖺𝖻𝗅𝖾 ! ❌",callback_data="pages")]
             )
-        fuk = await message.reply_text(text=cap + files_link + end_cap, reply_markup=InlineKeyboardMarkup(btn), protect_content=False, parse_mode=enums.ParseMode.HTML)
+        fuk = await message.reply_text(text=cap + files_link + end_cap, reply_markup=InlineKeyboardMarkup(btn), protect_content=True, parse_mode=enums.ParseMode.HTML)
         await asyncio.sleep(300)
         await fuk.delete()
         await message.delete()
@@ -359,7 +359,7 @@ async def start(client, message):
             msg = await client.send_cached_media(
                 chat_id=message.from_user.id,
                 file_id=file_id,
-                protect_content=False,
+                protect_content=True,
                 reply_markup=InlineKeyboardMarkup( [ [ InlineKeyboardButton('⭕ 𝗝𝗼𝗶𝗻 𝗠𝗮𝗶𝗻 𝗖𝗵𝗮𝗻𝗻𝗲𝗹 ⭕', url=DAILY_UPDATE_LINK) ],[InlineKeyboardButton("✛ ᴡᴀᴛᴄʜ & ᴅᴏᴡɴʟᴏᴀᴅ ✛", callback_data=f"stream#{file_id}")]] ),
             )
             filetype = msg.media
@@ -401,7 +401,7 @@ async def start(client, message):
         chat_id=message.from_user.id,
         file_id=file_id,
         caption=f_caption,
-        protect_content=False,
+        protect_content=True,
         reply_markup=InlineKeyboardMarkup( [ [ InlineKeyboardButton('⭕ 𝗝𝗼𝗶𝗻 𝗠𝗮𝗶𝗻 𝗖𝗵𝗮𝗻𝗻𝗲𝗹 ⭕', url=DAILY_UPDATE_LINK) ],[InlineKeyboardButton("✛ ᴡᴀᴛᴄʜ & ᴅᴏᴡɴʟᴏᴀᴅ ✛", callback_data=f"stream#{file_id}")]] ),
     )
 
