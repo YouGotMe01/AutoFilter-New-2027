@@ -21,7 +21,7 @@ def is_enabled(value, default):
 SESSION = environ.get('SESSION', 'Media_search')
 API_ID = int(environ.get('API_ID', '18037664'))
 API_HASH = environ.get('API_HASH', '2f30344d1a5d5fefc42241ab6c65d02d')
-BOT_TOKEN = environ.get('BOT_TOKEN', '7604276535:AAGrGh6fAYDdOJVS2gKgj7fPm8VoQhnCfAo')
+BOT_TOKEN = environ.get('BOT_TOKEN', '7604276535:AAGLAFLPwvdGaMj6RLE5W9AXw1nSzTeeuAw')
 PORT = environ.get("PORT", "10004")
 
 # Bot settings
@@ -39,7 +39,7 @@ SPELL_IMG = environ.get("SPELL_IMG", "https://telegra.ph/file/2a888a370f479f4338
 # Admins, Channels & Users
 ADMINS = [int(admin) if id_pattern.search(admin) else admin for admin in environ.get('ADMINS', '1392566136').split()]
 CHANNELS = [int(ch) if id_pattern.search(ch) else ch for ch in environ.get('CHANNELS', '-1001693968397').split()]
-UPDATES_CHNL = int(environ.get('UPDATES_CHNL', '-1002104181305'))
+UPDATES_CHNL = int(environ.get('UPDATES_CHNL', '-1002322254270'))
 auth_users = [int(user) if id_pattern.search(user) else user for user in environ.get('AUTH_USERS', '').split()]
 AUTH_USERS = (auth_users + ADMINS) if auth_users else []
 auth_channel = environ.get('AUTH_CHANNEL',"-1001676503062")
@@ -84,8 +84,8 @@ PUBLIC_FILE_STORE = is_enabled((environ.get('PUBLIC_FILE_STORE', "False")), True
 SHORTLINK_URL = environ.get("SHORTLINK_URL", "instantearn.in")
 SHORTLINK_API = environ.get("SHORTLINK_API", "85738b1e5dc3dc11333d57b84db5200978d82ec7")
 VERIFY_EXPIRE = int(environ.get('VERIFY_EXPIRE', 86400)) # Add time in seconds
-IS_VERIFY = is_enabled(environ.get("IS_VERIFY", "True"), False)
-DAILY_UPDATE_LINK = environ.get("DAILY_UPDATE_LINK", "https://telegram.me/+QWXsN89I2OlhMDc1")
+IS_VERIFY = is_enabled(environ.get("IS_VERIFY", "False"), False)
+DAILY_UPDATE_LINK = environ.get("DAILY_UPDATE_LINK", "https://telegram.me/+IzWFfDYXH88zYmQ9")
 IS_STREAM = is_enabled((environ.get('IS_STREAM', "True")), True)
 
 LOG_STR = "Current Cusomized Configurations are:-\n"
