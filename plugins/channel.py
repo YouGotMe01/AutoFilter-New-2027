@@ -25,7 +25,7 @@ async def media(bot, message):
     media.file_type = file_type
     media.caption = message.caption
     await save_file(media)
-    """if text is not None:
+    if text is not None:
         mv_naam, year, languages = await add_chnl_message(text)
         if mv_naam is not None:
             languages_str = " ".join(languages) if languages else None
@@ -73,4 +73,4 @@ async def media(bot, message):
                 )
             logger.info(f'{mv_naam} {year} - Update Sent to Channel!')
             await asyncio.sleep(5)
-            return"""
+            return
