@@ -39,6 +39,7 @@ async def save_file(media):
     # TODO: Find better way to get same file_id for same media to avoid duplicates
     file_id, file_ref = unpack_new_file_id(media.file_id)
     file_name = re.sub(r"[_\-.+(){}\[\]@]", " ", str(media.file_name)).strip()
+    caption = re.sub(r"[.(){}\[\]@]", " ", str(media.caption)).strip()
     try:
         file = Media(
             file_id=file_id,
@@ -46,7 +47,7 @@ async def save_file(media):
             file_name=file_name,
             file_size=media.file_size,
             mime_type=media.mime_type,
-            caption=media.caption if media.caption else file_name,
+            caption=caption if caption else file_name,
         )
     except ValidationError:
         logger.exception('Error occurred while saving file in database')
