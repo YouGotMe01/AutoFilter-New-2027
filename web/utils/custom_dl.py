@@ -243,6 +243,7 @@ class TGCustomYield:
 
             offset += chunk_size
             current_part += 1
+            await asyncio.sleep(0)
 
     async def download_as_bytesio(self, media_msg: Message):
         client = self.main_bot

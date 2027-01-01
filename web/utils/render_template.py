@@ -4,11 +4,13 @@ import mimetypes
 import secrets
 import urllib.parse
 import aiofiles
+from cache_utils import TTLCache
 from info import URL
 from utils import get_size
 from web.utils.custom_dl import get_cached_file_properties
 
 _template_cache = {}
+_page_cache = TTLCache(maxsize=256, ttl=600)
 _AUDIO_FORMATS = frozenset(('audio/mpeg', 'audio/mp4', 'audio/x-mpegurl', 'audio/vnd.wav', 'audio/ogg', 'audio/flac', 'audio/aac', 'audio/webm'))
 _VIDEO_FORMATS = frozenset(('video/mp4', 'video/avi', 'video/ogg', 'video/h264', 'video/h265', 'video/x-matroska', 'video/webm', 'video/quicktime'))
 
@@ -64,6 +66,12 @@ async def fetch_properties(message_id):
 
 
 async def render_page(message_id, user_agent: str = ""):
+    is_android = "android" in (user_agent or "").lower()
+    cache_key = (message_id, is_android)
+    cached_html = _page_cache.get(cache_key)
+    if cached_html is not None:
+        return cached_html
+
     file_name, mime_type, file_size_bytes = await fetch_properties(message_id)
     base_url = URL if URL.endswith("/") else f"{URL}/"
     stream_url = urllib.parse.urljoin(base_url, str(message_id))
@@ -80,7 +88,6 @@ async def render_page(message_id, user_agent: str = ""):
     media_kind = "video" if is_video else ("audio" if is_audio else "file")
 
     vlc_android, vlc_scheme, mx_free, mx_pro, playit_url = _build_player_urls(stream_url, file_name, media_kind)
-    is_android = "android" in (user_agent or "").lower()
     vlc_href = vlc_android if is_android else vlc_scheme
 
     if is_video or is_audio:
@@ -137,4 +144,5 @@ async def render_page(message_id, user_agent: str = ""):
     html = template
     for placeholder, val in replacements.items():
         html = html.replace(placeholder, val)
+    _page_cache[cache_key] = html
     return html

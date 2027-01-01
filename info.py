@@ -108,6 +108,11 @@ VERIFY_EXPIRE = int(environ.get('VERIFY_EXPIRE', 86400)) # Add time in seconds
 IS_VERIFY = is_enabled(environ.get("IS_VERIFY", "True"), False)
 DAILY_UPDATE_LINK = environ.get("DAILY_UPDATE_LINK", "https://telegram.me/+IzWFfDYXH88zYmQ9")
 IS_STREAM = is_enabled((environ.get('IS_STREAM', "True")), True)
+WORKERS = int(environ.get('WORKERS', 16))
+MONGO_MAX_POOL_SIZE = int(environ.get('MONGO_MAX_POOL_SIZE', 10))
+MONGO_MIN_POOL_SIZE = int(environ.get('MONGO_MIN_POOL_SIZE', 1))
+MAX_CONCURRENT_STREAMS = int(environ.get('MAX_CONCURRENT_STREAMS', 3))
+STREAM_WAIT_TIMEOUT = float(environ.get('STREAM_WAIT_TIMEOUT', 3))
 
 LOG_STR = "Current Cusomized Configurations are:-\n"
 LOG_STR += ("IMDB Results are enabled, Bot will be showing imdb details for you queries.\n" if IMDB else "IMBD Results are disabled.\n")

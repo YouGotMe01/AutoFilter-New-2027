@@ -3,12 +3,21 @@ import logging
 import mimetypes
 import secrets
 from aiohttp import web
+from info import MAX_CONCURRENT_STREAMS, STREAM_WAIT_TIMEOUT
 from utils import temp
 from web.utils.custom_dl import tg_custom_yield, get_cached_file_properties, chunk_size, offset_fix
 from web.utils.render_template import render_page
 
 routes = web.RouteTableDef()
 _warm_tasks = set()
+_stream_semaphore = None
+
+
+def _get_stream_semaphore() -> asyncio.Semaphore:
+    global _stream_semaphore
+    if _stream_semaphore is None:
+        _stream_semaphore = asyncio.Semaphore(max(1, MAX_CONCURRENT_STREAMS))
+    return _stream_semaphore
 
 home_template = """<!DOCTYPE html>
 <html lang="en">
@@ -46,7 +55,16 @@ home_template = """<!DOCTYPE html>
             border: 1px solid #232b42;
             margin-bottom: 16px;
         }
-        h1 { font-size: 22px; font-weight: 750; margin-bottom: 8px; }
+        h1 {
+            font-size: clamp(28px, 6vw, 40px);
+            font-weight: 800;
+            margin-bottom: 10px;
+            line-height: 1.1;
+            background: linear-gradient(90deg, #38bdf8, #f472b6, #fb923c);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
         p { font-size: 14px; color: #94a3b8; margin-bottom: 20px; line-height: 1.45; }
         .cta {
             display: inline-flex;
@@ -96,12 +114,21 @@ home_template = """<!DOCTYPE html>
 
 @routes.get("/", allow_head=True)
 async def root_route_handler(request):
-    return web.Response(text=home_template, content_type='text/html')
+    return web.Response(
+        text=home_template,
+        content_type='text/html',
+        headers={"Cache-Control": "public, max-age=300"},
+    )
+
+
+@routes.get("/health", allow_head=True)
+async def health_handler(request):
+    return web.Response(text="ok", content_type="text/plain", headers={"Cache-Control": "no-store"})
 
 
 @routes.get("/favicon.ico")
 async def favicon_handler(request):
-    return web.Response(status=204)
+    return web.Response(status=204, headers={"Cache-Control": "public, max-age=86400"})
 
 
 @routes.get(r"/watch/{message_id:\d+}")
@@ -121,7 +148,11 @@ async def stream_handler(request):
         task = asyncio.create_task(_warm_session())
         _warm_tasks.add(task)
         task.add_done_callback(_warm_tasks.discard)
-        return web.Response(text=html, content_type='text/html')
+        return web.Response(
+            text=html,
+            content_type='text/html',
+            headers={"Cache-Control": "public, max-age=300", "Vary": "User-Agent"},
+        )
     except ValueError as e:
         logging.error(e)
         raise web.HTTPNotFound
@@ -151,6 +182,13 @@ async def media_streamer(request, message_id: int, disposition: str = "inline"):
     range_header = request.headers.get('Range')
     media_msg, file_properties = await get_cached_file_properties(message_id)
     file_size = file_properties.file_size
+    etag = f'"{message_id}-{file_size}"'
+
+    if not range_header and request.headers.get('If-None-Match') == etag:
+        return web.Response(
+            status=304,
+            headers={"ETag": etag, "Cache-Control": "private, max-age=3600"},
+        )
 
     if range_header:
         raw_range = range_header.strip().replace('bytes=', '', 1)
@@ -185,6 +223,8 @@ async def media_streamer(request, message_id: int, disposition: str = "inline"):
         "Content-Disposition": f'{disposition}; filename="{safe_header_name}"',
         "Accept-Ranges": "bytes",
         "Content-Length": str(req_length),
+        "ETag": etag,
+        "Cache-Control": "private, max-age=3600",
         "X-Accel-Buffering": "no",
     }
     if range_header:
@@ -194,24 +234,41 @@ async def media_streamer(request, message_id: int, disposition: str = "inline"):
     if request.method == "HEAD":
         return web.Response(status=status, headers=headers)
 
-    new_chunk_size = await chunk_size(req_length)
-    offset = await offset_fix(from_bytes, new_chunk_size)
-    first_part_cut = from_bytes - offset
-    last_part_cut = (until_bytes % new_chunk_size) + 1
-    part_count = (until_bytes // new_chunk_size) - (offset // new_chunk_size) + 1
-    body = tg_custom_yield.yield_file(
-        media_msg,
-        offset,
-        first_part_cut,
-        last_part_cut,
-        part_count,
-        new_chunk_size,
-        data=file_properties,
-        message_id=message_id,
-    )
+    sem = _get_stream_semaphore()
+    try:
+        await asyncio.wait_for(sem.acquire(), timeout=max(0.1, STREAM_WAIT_TIMEOUT))
+    except asyncio.TimeoutError:
+        return web.Response(
+            status=503,
+            text="Server is busy streaming to other viewers. Please retry in a few seconds.",
+            headers={"Retry-After": "5", "Cache-Control": "no-store"},
+        )
 
-    return web.Response(
-        status=status,
-        body=body,
-        headers=headers,
-    )
+    try:
+        new_chunk_size = await chunk_size(req_length)
+        offset = await offset_fix(from_bytes, new_chunk_size)
+        first_part_cut = from_bytes - offset
+        last_part_cut = (until_bytes % new_chunk_size) + 1
+        part_count = (until_bytes // new_chunk_size) - (offset // new_chunk_size) + 1
+        body = tg_custom_yield.yield_file(
+            media_msg,
+            offset,
+            first_part_cut,
+            last_part_cut,
+            part_count,
+            new_chunk_size,
+            data=file_properties,
+            message_id=message_id,
+        )
+
+        resp = web.StreamResponse(status=status, headers=headers)
+        await resp.prepare(request)
+        try:
+            async for chunk in body:
+                await resp.write(chunk)
+            await resp.write_eof()
+        except (ConnectionResetError, BrokenPipeError, asyncio.CancelledError):
+            pass
+        return resp
+    finally:
+        sem.release()

@@ -46,18 +46,27 @@
         .brand {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            font-size: 13px;
-            font-weight: 700;
-            color: var(--muted);
+            justify-content: center;
+            gap: 10px;
+            font-size: clamp(24px, 5.5vw, 34px);
+            font-weight: 800;
+            color: var(--text);
             text-decoration: none;
             margin-bottom: 18px;
+            line-height: 1.1;
+        }
+        .brand-text {
+            background: linear-gradient(90deg, #38bdf8, #f472b6, #fb923c);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
         }
         .brand-dot {
-            width: 9px;
-            height: 9px;
+            width: 12px;
+            height: 12px;
             border-radius: 50%;
             background: linear-gradient(135deg, #fb7185, #f97316);
+            flex-shrink: 0;
         }
         .icon-box {
             width: 60px;
@@ -72,11 +81,43 @@
             color: var(--accent);
             font-weight: 800;
         }
+        .ticker {
+            overflow: hidden;
+            white-space: nowrap;
+            width: 100%;
+            border-radius: 10px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            padding: 10px 0;
+            margin-bottom: 12px;
+            text-align: left;
+        }
+        .ticker-track {
+            display: inline-flex;
+            align-items: center;
+            will-change: transform;
+            animation: slideTitle 16s linear infinite;
+        }
+        .ticker:hover .ticker-track,
+        .ticker:active .ticker-track {
+            animation-play-state: paused;
+        }
         .filename {
-            font-size: 17px;
-            font-weight: 700;
-            word-break: break-word;
-            margin-bottom: 10px;
+            display: inline-block;
+            font-size: clamp(20px, 4.4vw, 26px);
+            font-weight: 750;
+            color: #f8fafc;
+            padding-right: 48px;
+        }
+        @keyframes slideTitle {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-50%, 0, 0); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .ticker { white-space: normal; padding: 10px 12px; text-align: center; }
+            .ticker-track { display: block; animation: none; transform: none; }
+            .ticker-dup { display: none; }
+            .filename { padding-right: 0; word-break: break-word; }
         }
         .size-pill {
             display: inline-block;
@@ -146,10 +187,15 @@
     <main class="card">
         <a class="brand" href="https://telegram.me/isaimini_updates" target="_blank" rel="noopener">
             <span class="brand-dot" aria-hidden="true"></span>
-            <span>Isaimini Prime</span>
+            <span class="brand-text">Isaimini Prime</span>
         </a>
         <div class="icon-box" aria-hidden="true">↓</div>
-        <h1 class="filename">__FILE_NAME__</h1>
+        <div class="ticker" title="Hover or hold to pause">
+            <div class="ticker-track" id="tickerTrack">
+                <h1 class="filename">__FILE_NAME__</h1>
+                <span class="filename ticker-dup" aria-hidden="true">__FILE_NAME__</span>
+            </div>
+        </div>
         <div class="size-pill">__FILE_SIZE__</div>
         <div class="btn-stack">
             <a class="btn btn-dl" href="__DOWNLOAD_URL__" download>Download File</a>
@@ -194,6 +240,12 @@
                 ta.select();
                 try { document.execCommand("copy"); showToast("Direct link copied"); } catch (_) { showToast("Copy failed"); }
                 document.body.removeChild(ta);
+            }
+            var track = document.getElementById("tickerTrack");
+            if (track) {
+                var px = track.scrollWidth / 2;
+                var duration = Math.max(12, Math.min(40, px / 65));
+                track.style.animationDuration = duration.toFixed(1) + "s";
             }
         })();
     </script>
