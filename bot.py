@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import logging.config
 
@@ -6,6 +7,13 @@ try:
     uvloop.install()
 except ImportError:
     pass
+
+# Python 3.12+/3.13 + uvloop no longer auto-create a loop on get_event_loop(),
+# which pyrogram.sync expects at import time.
+try:
+    asyncio.get_event_loop()
+except RuntimeError:
+    asyncio.set_event_loop(asyncio.new_event_loop())
 
 # Get logging configurations
 logging.config.fileConfig('logging.conf')
