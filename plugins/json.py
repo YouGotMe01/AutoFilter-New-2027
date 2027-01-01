@@ -1,5 +1,5 @@
 import io
-from pyrogram import Client, filters
+from pyrogram import Client, enums, filters
 from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton, Message, CallbackQuery
 
 @Client.on_message(filters.command(["json", 'js', 'showjson']))
@@ -14,7 +14,8 @@ async def jsonify(_, message):
                 [
                     InlineKeyboardButton(
                         text="🔐 𝖢𝗅𝗈𝗌𝖾",
-                        callback_data="close_data"
+                        callback_data="close_data",
+                        style=enums.ButtonStyle.DANGER
                     )
                 ]
             ]
@@ -28,7 +29,8 @@ async def jsonify(_, message):
                 [
                     InlineKeyboardButton(
                         text="🔐 𝖢𝗅𝗈𝗌𝖾",
-                        callback_data="close_data"
+                        callback_data="close_data",
+                        style=enums.ButtonStyle.DANGER
                     )
                 ]
             ]

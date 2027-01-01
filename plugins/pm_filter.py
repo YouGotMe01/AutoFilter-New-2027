@@ -77,7 +77,7 @@ async def stream_downloader(bot, query):
                 InlineKeyboardButton("ᴡᴀᴛᴄʜ ᴏɴʟɪɴᴇ", url=online),
                 InlineKeyboardButton("ꜰᴀsᴛ ᴅᴏᴡɴʟᴏᴀᴅ", url=download)
             ],[
-                InlineKeyboardButton('⁉️ ᴄʟᴏsᴇ ⁉️', callback_data='close_data')
+                InlineKeyboardButton('⁉️ ᴄʟᴏsᴇ ⁉️', callback_data='close_data', style=enums.ButtonStyle.DANGER)
             ]
         ]
     ))
@@ -1299,7 +1299,7 @@ async def cb_handler(client: Client, query: CallbackQuery):
             InlineKeyboardButton('📍 𝖲𝗈𝗎𝗋𝖼𝖾 𝖢𝗈𝖽𝖾', callback_data='source')
         ],[
             InlineKeyboardButton('🏘 𝖧𝗈𝗆𝖾', callback_data='start'),
-            InlineKeyboardButton('❌ 𝖢𝗅𝗈𝗌𝖾', callback_data='close_data')
+            InlineKeyboardButton('❌ 𝖢𝗅𝗈𝗌𝖾', callback_data='close_data', style=enums.ButtonStyle.DANGER)
         ],[
             InlineKeyboardButton('👨‍💻 Contact Admin 👨‍💻', callback_data="owner_info")
                   ]]
@@ -1848,7 +1848,7 @@ async def advantage_spell_chok(client, message):
         callback_data = f"spolling#{user}#{movie}"
         buttons.append([InlineKeyboardButton(text=movie.strip(), callback_data=callback_data)])
 
-    buttons.append([InlineKeyboardButton("🚫 ᴄʟᴏsᴇ 🚫", callback_data="close_data")])
+    buttons.append([InlineKeyboardButton("🚫 ᴄʟᴏsᴇ 🚫", callback_data="close_data", style=enums.ButtonStyle.DANGER)])
 
     s = await message.reply_photo(
         photo=SPELL_IMG,
