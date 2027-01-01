@@ -1,6 +1,12 @@
 import logging
 import logging.config
 
+try:
+    import uvloop
+    uvloop.install()
+except ImportError:
+    pass
+
 # Get logging configurations
 logging.config.fileConfig('logging.conf')
 logging.getLogger().setLevel(logging.INFO)
@@ -40,6 +46,7 @@ class Bot(Client):
         temp.BANNED_CHATS = b_chats
         await super().start()
         await Media.ensure_indexes()
+        await db.ensure_indexes()
         me = await self.get_me()
         temp.BOT = self
         temp.ME = me.id
@@ -55,12 +62,14 @@ class Bot(Client):
         time = now.strftime("%H:%M:%S %p")
         await self.send_message(chat_id=LOG_CHANNEL, text=script.RESTART_TXT.format(today, time))
         await self.send_message(chat_id=SUPPORT_CHAT_ID, text=script.RESTART_GC_TXT.format(today, time))
-        app = web.AppRunner(await web_server())
-        await app.setup()
+        self.web_runner = web.AppRunner(await web_server())
+        await self.web_runner.setup()
         bind_address = "0.0.0.0"
-        await web.TCPSite(app, bind_address, PORT).start()
+        await web.TCPSite(self.web_runner, bind_address, PORT).start()
 
     async def stop(self, *args):
+        if getattr(self, 'web_runner', None) is not None:
+            await self.web_runner.cleanup()
         await super().stop()
         logging.info("Bot stopped. Bye.")
 
@@ -94,14 +103,12 @@ class Bot(Client):
                     print(message.text)
         """
         current = offset
-        while True:
-            new_diff = min(200, limit - current)
-            if new_diff <= 0:
-                return
-            messages = await self.get_messages(chat_id, list(range(current, current+new_diff+1)))
+        while current <= limit:
+            new_diff = min(200, limit - current + 1)
+            messages = await self.get_messages(chat_id, list(range(current, current + new_diff)))
             for message in messages:
                 yield message
-                current += 1
+            current += new_diff
 
 
 app = Bot()

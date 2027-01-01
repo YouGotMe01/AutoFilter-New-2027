@@ -4,7 +4,8 @@ from pyrogram.errors.exceptions.bad_request_400 import MessageTooLong, PeerIdInv
 from info import ADMINS, LOG_CHANNEL, SUPPORT_CHAT, MELCOW_VID
 from database.users_chats_db import db
 from database.ia_filterdb import Media
-from utils import get_size, temp, get_settings
+import io
+from utils import get_size, temp, get_settings, schedule_delete
 from Script import script
 from pyrogram.errors import ChatAdminRequired
 import asyncio 
@@ -51,12 +52,13 @@ async def save_group(bot, message):
         settings = await get_settings(message.chat.id)
         if settings["welcome"]:
             for u in message.new_chat_members:
-                if (temp.MELCOW).get('welcome') is not None:
+                prev_welcome = temp.MELCOW.get(message.chat.id)
+                if prev_welcome is not None:
                     try:
-                        await (temp.MELCOW['welcome']).delete()
+                        await prev_welcome.delete()
                     except:
                         pass
-                temp.MELCOW['welcome'] = await message.reply_video(
+                welcome_msg = await message.reply_video(
                                                  video=(MELCOW_VID),
                                                  caption=(script.MELCOW_ENG.format(u.mention, message.chat.title)),
                                                  reply_markup=InlineKeyboardMarkup(
@@ -68,10 +70,9 @@ async def save_group(bot, message):
                                                  ),
                                                  parse_mode=enums.ParseMode.HTML
                 )
-                
-        if settings["auto_delete"]:
-            await asyncio.sleep(300)
-            await (temp.MELCOW['welcome']).delete()
+                temp.MELCOW[message.chat.id] = welcome_msg
+                if settings["auto_delete"]:
+                    schedule_delete(300, welcome_msg)
                 
                
 
@@ -125,7 +126,7 @@ async def disable_chat(bot, message):
     if cha_t['is_disabled']:
         return await message.reply(f"This chat is already disabled:\nReason-<code> {cha_t['reason']} </code>")
     await db.disable_chat(int(chat_), reason)
-    temp.BANNED_CHATS.append(int(chat_))
+    temp.BANNED_CHATS.add(int(chat_))
     await message.reply('Chat Successfully Disabled')
     try:
         buttons = [[
@@ -158,17 +159,19 @@ async def re_enable_chat(bot, message):
     if not sts.get('is_disabled'):
         return await message.reply('This chat is not yet disabled.')
     await db.re_enable_chat(int(chat_))
-    temp.BANNED_CHATS.remove(int(chat_))
+    temp.BANNED_CHATS.discard(int(chat_))
     await message.reply("Chat Successfully re-enabled")
 
 
 @Client.on_message(filters.command('stats') & filters.incoming)
 async def get_ststs(bot, message):
     rju = await message.reply('Fetching stats...')
-    total_users = await db.total_users_count()
-    totl_chats = await db.total_chat_count()
-    files = await Media.count_documents()
-    size = await db.get_db_size()
+    total_users, totl_chats, files, size = await asyncio.gather(
+        db.total_users_count(),
+        db.total_chat_count(),
+        Media.count_documents(),
+        db.get_db_size(),
+    )
     free = 536870912 - size
     size = get_size(size)
     free = get_size(free)
@@ -219,7 +222,7 @@ async def ban_a_user(bot, message):
         if jar['is_banned']:
             return await message.reply(f"{k.mention} is already banned\nReason: {jar['ban_reason']}")
         await db.ban_user(k.id, reason)
-        temp.BANNED_USERS.append(k.id)
+        temp.BANNED_USERS.add(k.id)
         await message.reply(f"Successfully banned {k.mention}")
 
 
@@ -252,7 +255,7 @@ async def unban_a_user(bot, message):
         if not jar['is_banned']:
             return await message.reply(f"{k.mention} is not yet banned.")
         await db.remove_ban(k.id)
-        temp.BANNED_USERS.remove(k.id)
+        temp.BANNED_USERS.discard(k.id)
         await message.reply(f"Successfully unbanned {k.mention}")
 
 
@@ -260,7 +263,7 @@ async def unban_a_user(bot, message):
 @Client.on_message(filters.command('users') & filters.user(ADMINS))
 async def list_users(bot, message):
     raju = await message.reply('Getting List Of Users')
-    users = await db.get_all_users()
+    users = await db.get_all_users(projection={'id': 1, 'name': 1, 'ban_status.is_banned': 1, '_id': 0})
     out = "Users Saved In DB Are:\n\n"
     async for user in users:
         out += f"<a href=tg://user?id={user['id']}>{user['name']}</a>"
@@ -270,14 +273,14 @@ async def list_users(bot, message):
     try:
         await raju.edit_text(out)
     except MessageTooLong:
-        with open('users.txt', 'w+') as outfile:
-            outfile.write(out)
-        await message.reply_document('users.txt', caption="List Of Users")
+        buf = io.BytesIO(out.encode('utf-8'))
+        buf.name = 'users.txt'
+        await message.reply_document(buf, caption="List Of Users")
 
 @Client.on_message(filters.command('chats') & filters.user(ADMINS))
 async def list_chats(bot, message):
     raju = await message.reply('Getting List Of chats')
-    chats = await db.get_all_chats()
+    chats = await db.get_all_chats(projection={'id': 1, 'title': 1, 'chat_status.is_disabled': 1, '_id': 0})
     out = "Chats Saved In DB Are:\n\n"
     async for chat in chats:
         out += f"**Title:** `{chat['title']}`\n**- ID:** `{chat['id']}`"
@@ -287,6 +290,6 @@ async def list_chats(bot, message):
     try:
         await raju.edit_text(out)
     except MessageTooLong:
-        with open('chats.txt', 'w+') as outfile:
-            outfile.write(out)
-        await message.reply_document('chats.txt', caption="List Of Chats")
+        buf = io.BytesIO(out.encode('utf-8'))
+        buf.name = 'chats.txt'
+        await message.reply_document(buf, caption="List Of Chats")

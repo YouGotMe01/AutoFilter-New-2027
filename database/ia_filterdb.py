@@ -1,21 +1,23 @@
+import asyncio
 import logging
 from struct import pack
 import re
 import base64
 from pyrogram.file_id import FileId
-from pymongo.errors import DuplicateKeyError
+from pymongo.errors import DuplicateKeyError, BulkWriteError
 from umongo import Instance, Document, fields
-from motor.motor_asyncio import AsyncIOMotorClient
 from marshmallow.exceptions import ValidationError
-from info import DATABASE_URI, DATABASE_NAME, COLLECTION_NAME, USE_CAPTION_FILTER, MAX_B_TN
+from database.mongo_client import db
+from info import COLLECTION_NAME, USE_CAPTION_FILTER, MAX_B_TN
 from utils import get_settings, save_group_settings
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
+FILE_NAME_CLEAN_RE = re.compile(r"[_\-.+(){}\[\]@]")
+CAPTION_CLEAN_RE = re.compile(r"[.(){}\[\]@]")
+SPACE_SEP_RE = re.compile(r'\s+')
 
-client = AsyncIOMotorClient(DATABASE_URI)
-db = client[DATABASE_NAME]
 instance = Instance.from_db(db)
 
 @instance.register
@@ -33,19 +35,49 @@ class Media(Document):
         collection_name = COLLECTION_NAME
 
 
-async def save_file(media):
+def _build_media_doc(media, file_type=None):
+    """Build normalized MongoDB document matching Media schema."""
+    file_id, file_ref = unpack_new_file_id(media.file_id)
+    file_name = FILE_NAME_CLEAN_RE.sub(" ", str(media.file_name)).strip()
+    caption = CAPTION_CLEAN_RE.sub(" ", str(media.caption)).strip() if media.caption else ""
+    return {
+        '_id': file_id,
+        'file_ref': file_ref,
+        'file_name': file_name,
+        'file_size': media.file_size,
+        'file_type': file_type,
+        'mime_type': media.mime_type,
+        'caption': caption if caption else file_name,
+    }
+
+
+def _compile_search_regex(query):
+    """Compile a safe, ReDoS-resistant case-insensitive regex matching existing semantics."""
+    query = query.strip()
+    if not query:
+        raw_pattern = '.'
+    elif ' ' not in query:
+        raw_pattern = r'(\b|[\.\+\-_])' + re.escape(query) + r'(\b|[\.\+\-_])'
+    else:
+        tokens = [re.escape(tok) for tok in SPACE_SEP_RE.split(query) if tok]
+        raw_pattern = r'.*[\s\.\+\-_]'.join(tokens) if tokens else '.'
+    return re.compile(raw_pattern, flags=re.IGNORECASE)
+
+
+async def save_file(media, file_type=None):
     """Save file in database"""
 
     # TODO: Find better way to get same file_id for same media to avoid duplicates
     file_id, file_ref = unpack_new_file_id(media.file_id)
-    file_name = re.sub(r"[_\-.+(){}\[\]@]", " ", str(media.file_name)).strip()
-    caption = re.sub(r"[.(){}\[\]@]", " ", str(media.caption)).strip()
+    file_name = FILE_NAME_CLEAN_RE.sub(" ", str(media.file_name)).strip()
+    caption = CAPTION_CLEAN_RE.sub(" ", str(media.caption)).strip() if media.caption else ""
     try:
         file = Media(
             file_id=file_id,
             file_ref=file_ref,
             file_name=file_name,
             file_size=media.file_size,
+            file_type=file_type,
             mime_type=media.mime_type,
             caption=caption if caption else file_name,
         )
@@ -65,111 +97,100 @@ async def save_file(media):
             logger.info(f'{getattr(media, "file_size", "NO_FILE")} is saved to database')
             return True, 1
 
+
+async def save_files_bulk(items):
+    """Bulk-insert (media, file_type) tuples using unordered insert_many.
+
+    Returns (saved_count, duplicate_count, error_count).
+    """
+    if not items:
+        return 0, 0, 0
+
+    docs = []
+    errors = 0
+    for media, file_type in items:
+        try:
+            docs.append(_build_media_doc(media, file_type=file_type))
+        except Exception:
+            logger.exception('Error occurred while preparing file for bulk insert')
+            errors += 1
+
+    if not docs:
+        return 0, 0, errors
+
+    try:
+        result = await Media.collection.insert_many(docs, ordered=False)
+        return len(result.inserted_ids), 0, errors
+    except BulkWriteError as bwe:
+        details = bwe.details or {}
+        saved = details.get('nInserted', 0)
+        duplicates = 0
+        for err in details.get('writeErrors', ()):
+            if err.get('code') == 11000:
+                duplicates += 1
+            else:
+                errors += 1
+        return saved, duplicates, errors
+
+
 async def get_search_results(chat_id, query, file_type=None, max_results=10, offset=0, filter=False, lang=None):
-    """For given query return (results, next_offset)"""
+    """For given query return (results, next_offset, total_results)"""
     if chat_id is not None:
         settings = await get_settings(int(chat_id))
-        try:
-            if settings['max_btn']:
-                max_results = 10
-            else:
-                max_results = int(MAX_B_TN)
-        except KeyError:
+        if 'max_btn' not in settings:
             await save_group_settings(int(chat_id), 'max_btn', False)
             settings = await get_settings(int(chat_id))
-            if settings['max_btn']:
-                max_results = 10
-            else:
-                max_results = int(MAX_B_TN)
-    query = query.strip()
-    #if filter:
-        #better ?
-        #query = query.replace(' ', r'(\s|\.|\+|\-|_)')
-        #raw_pattern = r'(\s|_|\-|\.|\+)' + query + r'(\s|_|\-|\.|\+)'
-    if not query:
-        raw_pattern = '.'
-    elif ' ' not in query:
-        raw_pattern = r'(\b|[\.\+\-_])' + query + r'(\b|[\.\+\-_])'
-    else:
-        raw_pattern = query.replace(' ', r'.*[\s\.\+\-_]')
-    
+        max_results = 10 if settings['max_btn'] else int(MAX_B_TN)
+
     try:
-        regex = re.compile(raw_pattern, flags=re.IGNORECASE)
-    except:
-        return []
+        regex = _compile_search_regex(query)
+    except re.error:
+        return [], '', 0
 
     if USE_CAPTION_FILTER:
-        filter = {'$or': [{'file_name': regex}, {'caption': regex}]}
+        search_filter = {'$or': [{'file_name': regex}, {'caption': regex}]}
     else:
-        filter = {'file_name': regex}
+        search_filter = {'file_name': regex}
 
     if file_type:
-        filter['file_type'] = file_type
-
-    cursor = Media.find(filter)
-    # Sort by recent
-    cursor.sort('$natural', -1)
+        search_filter['file_type'] = file_type
 
     if lang:
-        lang_files = [
-            file async for file in cursor 
-            if (file.caption and lang in file.caption.lower()) or (file.file_name and lang in file.file_name.lower())
-        ]
-        files = lang_files[offset:][:max_results]
-        total_results = len(lang_files)
-        next_offset = offset + max_results
-        if next_offset > total_results:
-            next_offset = ''
-        return files, next_offset, total_results
+        lang_regex = re.compile(re.escape(lang.lower()), flags=re.IGNORECASE)
+        lang_clause = {'$or': [{'caption': lang_regex}, {'file_name': lang_regex}]}
+        search_filter = {'$and': [search_filter, lang_clause]}
 
-    total_results = await Media.count_documents(filter)
+    cursor = Media.find(search_filter).sort('$natural', -1).skip(offset).limit(max_results)
+    total_results, files = await asyncio.gather(
+        Media.count_documents(search_filter),
+        cursor.to_list(length=max_results),
+    )
+
     next_offset = offset + max_results
-
     if next_offset > total_results:
         next_offset = ''
-    # Slice files according to offset and max results
-    cursor.skip(offset).limit(max_results)
-    # Get list of files
-    files = await cursor.to_list(length=max_results)
 
     return files, next_offset, total_results
 
 async def get_bad_files(query, file_type=None, filter=False):
-    """For given query return (results, next_offset)"""
-    query = query.strip()
-    #if filter:
-        #better ?
-        #query = query.replace(' ', r'(\s|\.|\+|\-|_)')
-        #raw_pattern = r'(\s|_|\-|\.|\+)' + query + r'(\s|_|\-|\.|\+)'
-    if not query:
-        raw_pattern = '.'
-    elif ' ' not in query:
-        raw_pattern = r'(\b|[\.\+\-_])' + query + r'(\b|[\.\+\-_])'
-    else:
-        raw_pattern = query.replace(' ', r'.*[\s\.\+\-_]')
-    
+    """For given query return (results, total_results)"""
     try:
-        regex = re.compile(raw_pattern, flags=re.IGNORECASE)
-    except:
-        return []
+        regex = _compile_search_regex(query)
+    except re.error:
+        return [], 0
 
     if USE_CAPTION_FILTER:
-        filter = {'$or': [{'file_name': regex}, {'caption': regex}]}
+        search_filter = {'$or': [{'file_name': regex}, {'caption': regex}]}
     else:
-        filter = {'file_name': regex}
+        search_filter = {'file_name': regex}
 
     if file_type:
-        filter['file_type'] = file_type
+        search_filter['file_type'] = file_type
 
-    total_results = await Media.count_documents(filter)
+    cursor = Media.find(search_filter).sort('$natural', -1)
+    files = await cursor.to_list(length=None)
 
-    cursor = Media.find(filter)
-    # Sort by recent
-    cursor.sort('$natural', -1)
-    # Get list of files
-    files = await cursor.to_list(length=total_results)
-
-    return files, total_results
+    return files, len(files)
 
 async def get_file_details(query):
     filter = {'file_id': query}

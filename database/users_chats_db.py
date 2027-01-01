@@ -1,11 +1,16 @@
-import motor.motor_asyncio
+import asyncio
+import logging
+from database.mongo_client import client as shared_client, db as shared_db
 from info import DATABASE_NAME, DATABASE_URI, IMDB, IMDB_TEMPLATE, MELCOW_NEW_USERS, P_TTI_SHOW_OFF, SINGLE_BUTTON, SPELL_CHECK_REPLY, PROTECT_CONTENT, AUTO_DELETE, AUTO_FFILTER, MAX_BTN
+
+logger = logging.getLogger(__name__)
+
 
 class Database:
     
     def __init__(self, uri, database_name):
-        self._client = motor.motor_asyncio.AsyncIOMotorClient(uri)
-        self.db = self._client[database_name]
+        self._client = shared_client
+        self.db = shared_db
         self.col = self.db.users
         self.grp = self.db.groups
 
@@ -16,6 +21,23 @@ class Database:
         'verify_token': "",
         'link': ""
     }
+
+    async def ensure_indexes(self):
+        """Ensure lookup indexes exist on users and groups collections."""
+        try:
+            await self.col.create_index('id', unique=True)
+        except Exception as e:
+            logger.warning(f"Could not create unique index on users.id, falling back to non-unique: {e}")
+            await self.col.create_index('id')
+        try:
+            await self.grp.create_index('id', unique=True)
+        except Exception as e:
+            logger.warning(f"Could not create unique index on groups.id, falling back to non-unique: {e}")
+            await self.grp.create_index('id')
+        await asyncio.gather(
+            self.col.create_index('ban_status.is_banned'),
+            self.grp.create_index('chat_status.is_disabled'),
+        )
 
     def new_user(self, id, name):
         return dict(
@@ -48,12 +70,11 @@ class Database:
         await self.col.insert_one(user)
     
     async def is_user_exist(self, id):
-        user = await self.col.find_one({'id':int(id)})
+        user = await self.col.find_one({'id':int(id)}, {'_id': 1})
         return bool(user)
     
     async def total_users_count(self):
-        count = await self.col.count_documents({})
-        return count
+        return await self.col.estimated_document_count()
     
     async def remove_ban(self, id):
         ban_status = dict(
@@ -74,13 +95,13 @@ class Database:
             is_banned=False,
             ban_reason=''
         )
-        user = await self.col.find_one({'id':int(id)})
+        user = await self.col.find_one({'id':int(id)}, {'ban_status': 1, '_id': 0})
         if not user:
             return default
         return user.get('ban_status', default)
 
-    async def get_all_users(self):
-        return self.col.find({})
+    async def get_all_users(self, projection=None):
+        return self.col.find({}, projection)
     
 
     async def delete_user(self, user_id):
@@ -88,10 +109,14 @@ class Database:
 
 
     async def get_banned(self):
-        users = self.col.find({'ban_status.is_banned': True})
-        chats = self.grp.find({'chat_status.is_disabled': True})
-        b_chats = [chat['id'] async for chat in chats]
-        b_users = [user['id'] async for user in users]
+        users_cursor = self.col.find({'ban_status.is_banned': True}, {'id': 1, '_id': 0})
+        chats_cursor = self.grp.find({'chat_status.is_disabled': True}, {'id': 1, '_id': 0})
+        users, chats = await asyncio.gather(
+            users_cursor.to_list(length=None),
+            chats_cursor.to_list(length=None),
+        )
+        b_chats = {chat['id'] for chat in chats}
+        b_users = {user['id'] for user in users}
         return b_users, b_chats
     
 
@@ -102,7 +127,7 @@ class Database:
     
 
     async def get_chat(self, chat):
-        chat = await self.grp.find_one({'id':int(chat)})
+        chat = await self.grp.find_one({'id':int(chat)}, {'chat_status': 1, '_id': 0})
         return False if not chat else chat.get('chat_status')
     
 
@@ -130,7 +155,7 @@ class Database:
             'max_btn': MAX_BTN,
             'template': IMDB_TEMPLATE
         }
-        chat = await self.grp.find_one({'id':int(id)})
+        chat = await self.grp.find_one({'id':int(id)}, {'settings': 1, '_id': 0})
         if chat:
             return chat.get('settings', default)
         return default
@@ -145,10 +170,10 @@ class Database:
         
 
     async def get_verify_status(self, user_id):
-        user = await self.col.find_one({'id':int(user_id)})
+        user = await self.col.find_one({'id':int(user_id)}, {'verify_status': 1, '_id': 0})
         if user:
-            return user.get('verify_status', self.default_verify)
-        return self.default_verify
+            return user.get('verify_status', self.default_verify.copy())
+        return self.default_verify.copy()
         
 
     async def update_verify_status(self, user_id, verify):
@@ -170,12 +195,11 @@ class Database:
         return update_result.modified_count
 
     async def total_chat_count(self):
-        count = await self.grp.count_documents({})
-        return count
+        return await self.grp.estimated_document_count()
     
 
-    async def get_all_chats(self):
-        return self.grp.find({})
+    async def get_all_chats(self, projection=None):
+        return self.grp.find({}, projection)
 
 
     async def get_db_size(self):

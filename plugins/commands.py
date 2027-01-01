@@ -1,3 +1,4 @@
+import io
 import os
 import math
 import logging
@@ -11,7 +12,8 @@ from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from database.ia_filterdb import Media, get_file_details, unpack_new_file_id, get_bad_files, get_search_results
 from database.users_chats_db import db
 from info import CHANNELS, ADMINS, AUTH_CHANNEL, IS_VERIFY, VERIFY_EXPIRE, SHORTLINK_API, SHORTLINK_URL, LOG_CHANNEL, PICS, BATCH_FILE_CAPTION, CUSTOM_FILE_CAPTION, DAILY_UPDATE_LINK, SUPPORT_CHAT, PROTECT_CONTENT, REQST_CHANNEL, SUPPORT_CHAT_ID, MAX_B_TN, NOR_IMG
-from utils import get_settings, get_size, get_shortlink, get_verify_status, update_verify_status, is_subscribed, get_readable_time, save_group_settings, temp
+from cache_utils import TTLCache
+from utils import get_settings, get_size, get_shortlink, get_verify_status, update_verify_status, is_subscribed, get_readable_time, save_group_settings, temp, schedule_delete, schedule_delete_ids, get_floodwait_seconds
 from database.connections_mdb import active_connection
 import re
 from datetime import datetime, timedelta, timezone
@@ -22,7 +24,7 @@ import base64
 
 logger = logging.getLogger(__name__)
 
-BATCH_FILES = {}
+BATCH_FILES = TTLCache(maxsize=64, ttl=3600)
 
 @Client.on_message(filters.command("start") & filters.incoming)
 async def start(client, message):
@@ -57,6 +59,7 @@ async def start(client, message):
     verify_status = await get_verify_status(message.from_user.id)
     if verify_status['is_verified'] and VERIFY_EXPIRE < (time.time() - verify_status['verified_time']):
         await update_verify_status(message.from_user.id, is_verified=False)
+        verify_status = {'verify_token': "", 'is_verified': False, 'verified_time': 0, 'link': ""}
 
     t_z = pytz.timezone('Asia/Kolkata')
     t_now = datetime.now(t_z)
@@ -142,7 +145,6 @@ async def start(client, message):
     data = message.command[1]
     if data.startswith('verify'):
         _, token = data.split("_", 1)
-        verify_status = await get_verify_status(message.from_user.id)
         if verify_status['verify_token'] != token:
             return await message.reply("Your Verification Token is Invalid. Try with Latest Token Link or Contact Admin")
         await update_verify_status(message.from_user.id, is_verified=True, verified_time=time.time())
@@ -156,7 +158,6 @@ async def start(client, message):
         await message.reply(f"✅ Your token successfully verified and valid for: {next_verify_str}\n<blockquote>Thank You For Using Our Service!\n</blockquote>", reply_markup=reply_markup, quote=True, protect_content=False)
         return
     
-    verify_status = await get_verify_status(message.from_user.id)
     user_id = message.from_user.id
     if IS_VERIFY and not verify_status['is_verified'] and user_id not in ADMINS:
         token = ''.join(random.choices(string.ascii_letters + string.digits, k=10))
@@ -230,9 +231,7 @@ async def start(client, message):
                 [InlineKeyboardButton(text="❌ 𝖭𝗈 𝖬𝗈𝗋𝖾 𝖯𝖺𝗀𝖾𝗌 𝖠𝗏𝖺𝗂𝗅𝖺𝖻𝗅𝖾 ! ❌",callback_data="pages")]
             )
         fuk = await message.reply_text(text=cap + files_link + end_cap, reply_markup=InlineKeyboardMarkup(btn), protect_content=True, parse_mode=enums.ParseMode.HTML)
-        await asyncio.sleep(300)
-        await fuk.delete()
-        await message.delete()
+        schedule_delete(300, fuk, message)
         return
 
     try:
@@ -276,8 +275,9 @@ async def start(client, message):
                     protect_content=msg.get('protect', False)                    
                 )
             except FloodWait as e:
-                await asyncio.sleep(e.x)
-                logger.warning(f"Floodwait of {e.x} sec.")
+                wait_s = get_floodwait_seconds(e)
+                await asyncio.sleep(wait_s)
+                logger.warning(f"Floodwait of {wait_s} sec.")
                 await client.send_cached_media(
                     chat_id=message.from_user.id,
                     file_id=msg.get("file_id"),
@@ -321,7 +321,7 @@ async def start(client, message):
                     await asyncio.sleep(0.5)
                     snt_msgs.append(snt_msg)
                 except FloodWait as e:
-                    await asyncio.sleep(e.x)
+                    await asyncio.sleep(get_floodwait_seconds(e))
                     snt_msg = await msg.copy(message.chat.id, caption=f_caption, protect_content=True if protect == "/pbatch" else False)
                     await asyncio.sleep(0.5)
                     snt_msgs.append(snt_msg)
@@ -336,7 +336,7 @@ async def start(client, message):
                     await asyncio.sleep(0.5)
                     snt_msgs.append(snt_msg)
                 except FloodWait as e:
-                    await asyncio.sleep(e.x)
+                    await asyncio.sleep(get_floodwait_seconds(e))
                     snt_msg = await msg.copy(message.chat.id, protect_content=True if protect == "/pbatch" else False)
                     await asyncio.sleep(0.5)
                     snt_msgs.append(snt_msg)
@@ -344,12 +344,7 @@ async def start(client, message):
                     logger.exception(e)
                     continue
             await asyncio.sleep(1)
-        await asyncio.sleep(21600)
-        for snt_msg in snt_msgs:
-            try:
-                await snt_msg.delete()
-            except:
-                pass
+        schedule_delete_ids(client, message.chat.id, [m.id for m in snt_msgs], 21600)
         return
         
     files_ = await get_file_details(file_id)           
@@ -437,11 +432,9 @@ async def channel_info(bot, message):
     if len(text) < 4096:
         await message.reply(text)
     else:
-        file = 'Indexed channels.txt'
-        with open(file, 'w') as f:
-            f.write(text)
-        await message.reply_document(file)
-        os.remove(file)
+        buf = io.BytesIO(text.encode('utf-8'))
+        buf.name = 'Indexed channels.txt'
+        await message.reply_document(buf)
 
 
 @Client.on_message(filters.command('logs') & filters.user(ADMINS))
@@ -692,25 +685,11 @@ async def settings(client, message):
 @Client.on_message(filters.command("send") & filters.user(ADMINS))
 async def send_msg(bot, message):
     if message.reply_to_message:
-        target_id = message.text
-        command = ["/send"]
-        out = "Users Saved In DB Are:\n\n"
-        for cmd in command:
-            if cmd in target_id:
-                target_id = target_id.replace(cmd, "")
-        success = False
+        target_id = message.text.split(" ", 1)[1].strip() if " " in message.text else ""
         try:
             user = await bot.get_users(target_id)
-            users = await db.get_all_users()
-            async for usr in users:
-                out += f"{usr['id']}"
-                out += '\n'
-            if str(user.id) in str(out):
+            if await db.is_user_exist(user.id):
                 await message.reply_to_message.copy(int(user.id))
-                success = True
-            else:
-                success = False
-            if success:
                 await message.reply_text(f"<b>Your message has been successfully send to {user.mention}.</b>")
             else:
                 await message.reply_text("<b>This user didn't started this bot yet !</b>")
@@ -842,23 +821,13 @@ async def requests(bot, message):
         await message.reply_text("<b>Your request has been added! Please wait for some time.</b>", reply_markup=InlineKeyboardMarkup(btn))
 
 @Client.on_message(filters.command("usend") & filters.user(ADMINS))
-async def send_msg(bot, message):
+async def usend_msg(bot, message):
     if message.reply_to_message:
-        target_id = message.text.split(" ", 1)[1]
-        out = "Users Saved In DB Are:\n\n"
-        success = False
+        target_id = message.text.split(" ", 1)[1].strip()
         try:
             user = await bot.get_users(target_id)
-            users = await db.get_all_users()
-            async for usr in users:
-                out += f"{usr['id']}"
-                out += '\n'
-            if str(user.id) in str(out):
+            if await db.is_user_exist(user.id):
                 await message.reply_to_message.copy(int(user.id))
-                success = True
-            else:
-                success = False
-            if success:
                 await message.reply_text(f"<b>𝖸𝗈𝗎𝗋 𝖬𝖾𝗌𝗌𝖺𝗀𝖾 𝖧𝖺𝗌 𝖲𝗎𝖼𝖼𝖾𝗌𝗌𝖿𝗎𝗅𝗅𝗒 𝖲𝖾𝗇𝗍 𝖳𝗈 {user.mention}.</b>")
             else:
                 await message.reply_text("<b>An Error Occured !</b>")
@@ -866,51 +835,15 @@ async def send_msg(bot, message):
             await message.reply_text(f"<b>Error :- <code>{e}</code></b>")
     else:
         await message.reply_text("<b>Error𝖢𝗈𝗆𝗆𝖺𝗇𝖽 𝖨𝗇𝖼𝗈𝗆𝗉𝗅𝖾𝗍𝖾 !</b>")
-        
-@Client.on_message(filters.command("send") & filters.user(ADMINS))
-async def send_msg(bot, message):
-    if message.reply_to_message:
-        target_id = message.text.split(" ", 1)[1]
-        out = "Users Saved In DB Are:\n\n"
-        success = False
-        try:
-            user = await bot.get_users(target_id)
-            users = await db.get_all_users()
-            async for usr in users:
-                out += f"{usr['id']}"
-                out += '\n'
-            if str(user.id) in str(out):
-                await message.reply_to_message.copy(int(user.id))
-                success = True
-            else:
-                success = False
-            if success:
-                await message.reply_text(f"<b>Your message has been successfully send to {user.mention}.</b>")
-            else:
-                await message.reply_text("<b>This user didn't started this bot yet !</b>")
-        except Exception as e:
-            await message.reply_text(f"<b>Error: {e}</b>")
-    else:
-        await message.reply_text("<b>Use this command as a reply to any message using the target chat id. For eg: /send userid</b>")
 
 @Client.on_message(filters.command("gsend") & filters.user(ADMINS))
 async def send_chatmsg(bot, message):
     if message.reply_to_message:
-        target_id = message.text.split(" ", 1)[1]
-        out = "Chats Saved In DB Are:\n\n"
-        success = False
+        target_id = message.text.split(" ", 1)[1].strip()
         try:
             chat = await bot.get_chat(target_id)
-            chats = await db.get_all_chats()
-            async for cht in chats:
-                out += f"{cht['id']}"
-                out += '\n'
-            if str(chat.id) in str(out):
+            if await db.get_chat(chat.id) is not False:
                 await message.reply_to_message.copy(int(chat.id))
-                success = True
-            else:
-                success = False
-            if success:
                 await message.reply_text(f"<b>Your message has been successfully send to <code>{chat.id}</code>.</b>")
             else:
                 await message.reply_text("<b>An Error Occured !</b>")
@@ -924,8 +857,6 @@ async def deletemultiplefiles(bot, message):
     chat_type = message.chat.type
     if chat_type != enums.ChatType.PRIVATE:
         return await message.reply_text(f"<b>Hey {message.from_user.mention}, This command won't work in groups. It only works on my PM !</b>")
-    else:
-        pass
     try:
         keyword = message.text.split(" ", 1)[1]
     except:
@@ -935,14 +866,10 @@ async def deletemultiplefiles(bot, message):
     await k.edit_text(f"<b>Found {total} files for your query {keyword} !\n\nFile deletion process will start in 5 seconds !</b>")
     await asyncio.sleep(5)
     deleted = 0
-    for file in files:
-        await k.edit_text(f"<b>Process started for deleting files from DB. Successfully deleted {str(deleted)} files from DB for your query {keyword} !\n\nPlease wait...</b>")
-        file_ids = file.file_id
-        file_name = file.file_name
-        result = await Media.collection.delete_one({
-            '_id': file_ids,
-        })
-        if result.deleted_count:
-            logger.info(f'File Found for your query {keyword}! Successfully deleted {file_name} from database.')
-        deleted += 1
+    file_ids = [file.file_id for file in files]
+    for i in range(0, len(file_ids), 500):
+        chunk = file_ids[i:i + 500]
+        result = await Media.collection.delete_many({'_id': {'$in': chunk}})
+        deleted += result.deleted_count
+        logger.info(f'Batch deleted {result.deleted_count} files for query {keyword}.')
     await k.edit_text(text=f"<b>Process Completed for file deletion !\n\nSuccessfully deleted {str(deleted)} files from database for your query {keyword}.</b>")

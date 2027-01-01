@@ -21,12 +21,12 @@ def is_enabled(value, default):
 SESSION = environ.get('SESSION', 'Media_search')
 API_ID = int(environ.get('API_ID', '18037664'))
 API_HASH = environ.get('API_HASH', '2f30344d1a5d5fefc42241ab6c65d02d')
-BOT_TOKEN = environ.get('BOT_TOKEN', '7604276535:AAEvg8YMG8pFmcamCbgviHMAoEenCT90WVs')
-PORT = environ.get("PORT", "10004")
+BOT_TOKEN = environ.get('BOT_TOKEN', '5221907668:AAFCUW1Z1iN6rar0741N0y7k5La2er_zH5Y')
+PORT = environ.get("PORT", "8000")
 
 # Bot settings
 CACHE_TIME = int(environ.get('CACHE_TIME', 300))
-USE_CAPTION_FILTER = bool(environ.get('USE_CAPTION_FILTER', True))
+USE_CAPTION_FILTER = is_enabled(environ.get('USE_CAPTION_FILTER', 'True'), True)
 BOT_START_TIME = time()
 
 # Bot images & videos
@@ -49,14 +49,14 @@ AUTH_GROUPS = [int(ch) for ch in auth_grp.split()] if auth_grp else None
 support_chat_id = environ.get('SUPPORT_CHAT_ID')
 reqst_channel = environ.get('REQST_CHANNEL_ID','-1001905521512')
 REQST_CHANNEL = int(reqst_channel) if reqst_channel and id_pattern.search(reqst_channel) else None
-SUPPORT_CHAT_ID = -1001987439557
-NO_RESULTS_MSG = bool(environ.get("NO_RESULTS_MSG", False))
+SUPPORT_CHAT_ID = int(support_chat_id) if support_chat_id and id_pattern.search(support_chat_id) else -1001987439557
+NO_RESULTS_MSG = is_enabled(environ.get("NO_RESULTS_MSG", "False"), False)
 BIN_CHANNEL = int(environ.get("BIN_CHANNEL", "-1002247764745"))
-URL = environ.get("URL", "http://vps.hostingup.icu:10004/")
+URL = environ.get("URL", "https://8000-agrema4s3ssvyu25tzprt3gcha.instabox.tech/")
 
 # MongoDB information
-DATABASE_URI = environ.get('DATABASE_URI', "mongodb+srv://david:david@cluster0.o8umz.mongodb.net/?retryWrites=true&w=majority")
-DATABASE_NAME = environ.get('DATABASE_NAME', "David_Filter")
+DATABASE_URI = environ.get('DATABASE_URI', "mongodb+srv://test:test@cluster0.nlv47gm.mongodb.net/")
+DATABASE_NAME = environ.get('DATABASE_NAME', "DavidNew")
 COLLECTION_NAME = environ.get('COLLECTION_NAME', 'FILES')
 
 # Others

@@ -6,9 +6,11 @@ from database.ia_filterdb import unpack_new_file_id
 from utils import temp
 import re
 import os
+import io
 import json
 import base64
 import logging
+import time
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
@@ -86,6 +88,7 @@ async def gen_link_batch(bot, message):
     # file store without db channel
     og_msg = 0
     tot = 0
+    last_edit = time.monotonic()
     async for msg in bot.iter_messages(f_chat_id, l_msg_id, f_msg_id):
         tot += 1
         if msg.empty or msg.service:
@@ -112,14 +115,14 @@ async def gen_link_batch(bot, message):
                 outlist.append(file)
         except:
             pass
-        if not og_msg % 20:
+        if (time.monotonic() - last_edit) >= 3.0:
+            last_edit = time.monotonic()
             try:
                 await sts.edit(FRMT.format(total=l_msg_id-f_msg_id, current=tot, rem=((l_msg_id-f_msg_id) - tot), sts="Saving Messages"))
             except:
                 pass
-    with open(f"batchmode_{message.from_user.id}.json", "w+") as out:
-        json.dump(outlist, out)
-    post = await bot.send_document(LOG_CHANNEL, f"batchmode_{message.from_user.id}.json", file_name="Batch.json", caption="⚠️Generated for filestore.")
-    os.remove(f"batchmode_{message.from_user.id}.json")
+    buf = io.BytesIO(json.dumps(outlist).encode("utf-8"))
+    buf.name = "Batch.json"
+    post = await bot.send_document(LOG_CHANNEL, buf, file_name="Batch.json", caption="⚠️Generated for filestore.")
     file_id, ref = unpack_new_file_id(post.document.file_id)
     await sts.edit(f"Here is your link\nContains `{og_msg}` files.\n https://t.me/{temp.U_NAME}?start=BATCH-{file_id}")

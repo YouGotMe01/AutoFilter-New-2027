@@ -14,7 +14,8 @@ from info import ADMINS, AUTH_CHANNEL, BIN_CHANNEL, URL, IS_VERIFY, VERIFY_EXPIR
 from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery, InputMediaPhoto
 from pyrogram import Client, filters, enums
 from pyrogram.errors import FloodWait, UserIsBlocked, MessageNotModified, PeerIdInvalid
-from utils import get_size, is_subscribed, get_poster, get_shortlink, get_verify_status, update_verify_status, get_readable_time, search_gagala, temp, get_settings, save_group_settings, send_all, send_react
+from cache_utils import TTLCache
+from utils import get_size, is_subscribed, get_poster, get_shortlink, get_verify_status, update_verify_status, get_readable_time, temp, get_settings, save_group_settings, send_all, send_react, schedule_delete
 from database.users_chats_db import db
 from database.ia_filterdb import Media, get_file_details, get_search_results, get_bad_files
 from database.filters_mdb import (
@@ -32,9 +33,27 @@ import logging
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.ERROR)
 
-BUTTONS = {}
-SPELL_CHECK = {}
-CAP = {}
+BUTTONS = TTLCache(maxsize=4096, ttl=1800)
+SPELL_CHECK = TTLCache(maxsize=2048, ttl=900)
+CAP = TTLCache(maxsize=4096, ttl=1800)
+lock = asyncio.Lock()
+
+IGNORED_PREFIX_RE = re.compile(r"((^/|^,|^!|^\.|^[\U0001F600-\U000E007F]).*)")
+SEARCH_CLEAN_RE = re.compile(
+    r"\b(pl(i|e)*?(s|z+|ease|se|ese|(e+)s(e)?)|((send|snd|giv(e)?|gib)(\sme)?)|movie(s)?|new|latest|bro|bruh|broh|helo|that|find|dubbed|link|venum|iruka|pannunga|pannungga|anuppunga|anupunga|anuppungga|anupungga|film|undo|kitti|kitty|tharu|kittumo|kittum|movie|any(one)|with\ssubtitle(s)?)",
+    flags=re.IGNORECASE,
+)
+SPELL_CLEAN_RE = re.compile(
+    r"\b(pl(i|e)*?(s|z+|ease|se|ese|(e+)s(e)?)|((send|snd|giv(e)?|gib)(\sme)?)|season|episode|movie(s)?|new|latest|br((o|u)h?)*|^h(e|a)?(l)*(o)*|mal(ayalam)?|t(h)?amil|dub(b)?ed|file|that|find|und(o)*|kit(t(i|y)?)?o(w)?|thar(u)?(o)*w?|kittum(o)*|aya(k)*(um(o)*)?|full\smovie|any(one)|with\ssubtitle(s)?)",
+    flags=re.IGNORECASE,
+)
+WHITESPACE_RE = re.compile(r"\s+")
+SEARCH_REMOVES = frozenset(("in", "upload", "series", "full", "horror", "thriller", "mystery", "print", "file", "movie", "dub", "download"))
+_BTN_EVAL_GLOBALS = {"__builtins__": {}, "InlineKeyboardButton": InlineKeyboardButton, "pyrogram": pyrogram}
+
+
+def _safe_eval_buttons(btn_str):
+    return eval(btn_str, _BTN_EVAL_GLOBALS, {})
 
 @Client.on_callback_query(filters.regex(r"^stream"))
 async def stream_downloader(bot, query):
@@ -42,11 +61,15 @@ async def stream_downloader(bot, query):
         await query.answer("Streaming Feature is Temporarily Disabled Due to Budget Problem 😓",show_alert=True)
         return
     file_id = query.data.split('#', 1)[1]
-    msg = await bot.send_cached_media(
-        chat_id=BIN_CHANNEL,
-        file_id=file_id)
-    online = f"{URL}watch/{msg.id}"
-    download = f"{URL}download/{msg.id}"
+    cached_msg_id = temp.BIN_CACHE.get(file_id)
+    if cached_msg_id is None:
+        msg = await bot.send_cached_media(
+            chat_id=BIN_CHANNEL,
+            file_id=file_id)
+        cached_msg_id = msg.id
+        temp.BIN_CACHE[file_id] = cached_msg_id
+    online = f"{URL}watch/{cached_msg_id}"
+    download = f"{URL}download/{cached_msg_id}"
     await query.edit_message_reply_markup(
         reply_markup=InlineKeyboardMarkup(
         [
@@ -102,9 +125,7 @@ async def pv_filter(client, message):
         return
     if message.text.startswith("http"):
         prompt = await message.reply_text(f"Please don't Share links with me!")
-        await asyncio.sleep(20)
-        await prompt.delete()
-        await message.delete()
+        schedule_delete(20, prompt, message)
         return
     glob = await global_filters(client, message)
     if glob == False:
@@ -202,7 +223,6 @@ async def next_page(bot, query):
             ]
             )
     try:
-        settings = await get_settings(query.message.chat.id)
         if settings['max_btn']:
             if 0 < offset <= 10:
                 off_set = 0
@@ -604,8 +624,6 @@ async def advantage_spoll_choker(bot, query):
                 k = (movie_, files, offset, total_results)
                 await auto_filter(bot, query, k)
             else:
-                reqstr1 = query.from_user.id if query.from_user else 0
-                reqstr = await bot.get_users(reqstr1)
                 google_search = movie_.replace(" ", "+")
                 encoded_search = quote(movie_)
                 button = [[
@@ -614,8 +632,7 @@ async def advantage_spoll_choker(bot, query):
                     InlineKeyboardButton("‼️ 𝖱𝖾𝗉𝗈𝗋𝗍 𝗍𝗈 𝖺𝖽𝗆𝗂𝗇 ‼️", url=f"https://t.me/Isaiminiprime_admin_bot?text=Hi+%F0%9F%91%A4Admin%2C+I+Couldn%27t+Find+This+👉+{encoded_search}+👈+in+Your+Bots.+For+Your+Kind+Attention")
                 ]]
                 k = await query.message.edit(script.I_CUDNT, reply_markup=InlineKeyboardMarkup(button))
-                await asyncio.sleep(60)
-                await k.delete()
+                schedule_delete(60, k)
 
 @Client.on_callback_query()
 async def cb_handler(client: Client, query: CallbackQuery):
@@ -871,7 +888,7 @@ async def cb_handler(client: Client, query: CallbackQuery):
                         file_id=file_id,
                         caption=f_caption,
                         protect_content=False if ident == "filep" else False,
-                        reply_markup=InlineKeyboardMarkup( [ [ InlineKeyboardButton('⭕ 𝗝𝗼𝗶𝗻 𝗠𝗮𝗶𝗻 𝗖𝗵𝗮𝗻𝗻𝗲𝗹 ⭕', url='https://t.me/isaimini_updates') ],[InlineKeyboardButton("✛ ᴡᴀᴛᴄʜ & ᴅᴏᴡɴʟᴏᴀᴅ ✛", callback_data=f"stream#{file.file_id}")]] ))
+                        reply_markup=InlineKeyboardMarkup( [ [ InlineKeyboardButton('⭕ 𝗝𝗼𝗶𝗻 𝗠𝗮𝗶𝗻 𝗖𝗵𝗮𝗻𝗻𝗲𝗹 ⭕', url='https://t.me/isaimini_updates') ],[InlineKeyboardButton("✛ ᴡᴀᴛᴄʜ & ᴅᴏᴡɴʟᴏᴀᴅ ✛", callback_data=f"stream#{file_id}")]] ))
                 else:
                     await query.answer(f"𝖧𝖾𝗒 {query.from_user.first_name}, Don't Touch other's Request !", show_alert=True)
                 await query.answer('𝖢𝗁𝖾𝖼𝗄 𝖯𝖬, 𝖨 𝗁𝖺𝗏𝖾 𝗌𝖾𝗇𝗍 𝖿𝗂𝗅𝖾𝗌 𝗂𝗇 𝖯𝖬', show_alert=True)
@@ -908,17 +925,13 @@ async def cb_handler(client: Client, query: CallbackQuery):
         deleted = 0
         async with lock:
             try:
-                for file in files:
-                    file_ids = file.file_id
-                    file_name = file.file_name
-                    result = await Media.collection.delete_one({
-                        '_id': file_ids,
-                    })
-                    if result.deleted_count:
-                        logger.info(f'File Found for your query {keyword}! Successfully deleted {file_name} from database.')
-                    deleted += 1
-                    if deleted % 20 == 0:
-                        await query.message.edit_text(f"<b>Process started for deleting files from DB. Successfully deleted {str(deleted)} files from DB for your query {keyword} !\n\nPlease wait...</b>")
+                file_ids = [file.file_id for file in files]
+                for i in range(0, len(file_ids), 500):
+                    chunk = file_ids[i:i + 500]
+                    result = await Media.collection.delete_many({'_id': {'$in': chunk}})
+                    deleted += result.deleted_count
+                    logger.info(f'Batch deleted {result.deleted_count} files for query {keyword}.')
+                    await query.message.edit_text(f"<b>Process started for deleting files from DB. Successfully deleted {str(deleted)} files from DB for your query {keyword} !\n\nPlease wait...</b>")
             except Exception as e:
                 logger.exception(e)
                 await query.message.edit_text(f'Error: {e}')
@@ -1227,12 +1240,8 @@ async def cb_handler(client: Client, query: CallbackQuery):
         await client.edit_message_media(
             query.message.chat.id, 
             query.message.id, 
-            InputMediaPhoto(random.choice(PICS))
-        )
-        await query.message.edit_text(
-            text=script.START_TXT.format(query.from_user.mention, temp.U_NAME, temp.B_NAME),
-            reply_markup=reply_markup,
-            parse_mode=enums.ParseMode.HTML
+            InputMediaPhoto(random.choice(PICS), caption=script.START_TXT.format(query.from_user.mention, temp.U_NAME, temp.B_NAME), parse_mode=enums.ParseMode.HTML),
+            reply_markup=reply_markup
         )
         await query.answer('↤↤↤↤↤ ᴄᴏɴsɪᴅᴇʀ ᴅᴏɴᴀᴛɪᴏɴ ↦↦↦↦↦')
 
@@ -1249,28 +1258,20 @@ async def cb_handler(client: Client, query: CallbackQuery):
         await client.edit_message_media(
             query.message.chat.id, 
             query.message.id, 
-            InputMediaPhoto(random.choice(PICS))
-        )
-        await query.message.edit_text(
-            text=script.ALL_FILTERS.format(query.from_user.mention),
-            reply_markup=reply_markup,
-            parse_mode=enums.ParseMode.HTML
+            InputMediaPhoto(random.choice(PICS), caption=script.ALL_FILTERS.format(query.from_user.mention), parse_mode=enums.ParseMode.HTML),
+            reply_markup=reply_markup
         )
 
     elif query.data == "global_filters":
         buttons = [[
             InlineKeyboardButton('👩‍🦯 𝖡𝖺𝖼𝗄', callback_data='filters')
         ]]
+        reply_markup = InlineKeyboardMarkup(buttons)
         await client.edit_message_media(
             query.message.chat.id, 
             query.message.id, 
-            InputMediaPhoto(random.choice(PICS))
-        )
-        reply_markup = InlineKeyboardMarkup(buttons)
-        await query.message.edit_text(
-            text=script.GFILTER_TXT,
-            reply_markup=reply_markup,
-            parse_mode=enums.ParseMode.HTML
+            InputMediaPhoto(random.choice(PICS), caption=script.GFILTER_TXT, parse_mode=enums.ParseMode.HTML),
+            reply_markup=reply_markup
         )
     
     elif query.data == "help":
@@ -1289,12 +1290,8 @@ async def cb_handler(client: Client, query: CallbackQuery):
         await client.edit_message_media(
             query.message.chat.id, 
             query.message.id, 
-            InputMediaPhoto(random.choice(PICS))
-        )
-        await query.message.edit_text(
-            text=script.HELP_TXT.format(query.from_user.mention),
-            reply_markup=reply_markup,
-            parse_mode=enums.ParseMode.HTML
+            InputMediaPhoto(random.choice(PICS), caption=script.HELP_TXT.format(query.from_user.mention), parse_mode=enums.ParseMode.HTML),
+            reply_markup=reply_markup
         )
     elif query.data == "about":
         buttons = [[
@@ -1306,16 +1303,12 @@ async def cb_handler(client: Client, query: CallbackQuery):
         ],[
             InlineKeyboardButton('👨‍💻 Contact Admin 👨‍💻', callback_data="owner_info")
                   ]]
+        reply_markup = InlineKeyboardMarkup(buttons)
         await client.edit_message_media(
             query.message.chat.id, 
             query.message.id, 
-            InputMediaPhoto(random.choice(PICS))
-        )
-        reply_markup = InlineKeyboardMarkup(buttons)
-        await query.message.edit_text(
-            text=script.ABOUT_TXT.format(temp.B_NAME),
-            reply_markup=reply_markup,
-            parse_mode=enums.ParseMode.HTML
+            InputMediaPhoto(random.choice(PICS), caption=script.ABOUT_TXT.format(temp.B_NAME), parse_mode=enums.ParseMode.HTML),
+            reply_markup=reply_markup
         )
     elif query.data == "source":
         buttons = [[
@@ -1325,12 +1318,8 @@ async def cb_handler(client: Client, query: CallbackQuery):
         await client.edit_message_media(
             query.message.chat.id, 
             query.message.id, 
-            InputMediaPhoto(random.choice(PICS))
-        )
-        await query.message.edit_text(
-            text=script.SOURCE_TXT,
-            reply_markup=reply_markup,
-            parse_mode=enums.ParseMode.HTML
+            InputMediaPhoto(random.choice(PICS), caption=script.SOURCE_TXT, parse_mode=enums.ParseMode.HTML),
+            reply_markup=reply_markup
         )
     elif query.data == "manuelfilter":
         buttons = [[
@@ -1341,128 +1330,98 @@ async def cb_handler(client: Client, query: CallbackQuery):
         await client.edit_message_media(
             query.message.chat.id, 
             query.message.id, 
-            InputMediaPhoto(random.choice(PICS))
-        )
-        await query.message.edit_text(
-            text=script.MANUELFILTER_TXT,
-            reply_markup=reply_markup,
-            parse_mode=enums.ParseMode.HTML
+            InputMediaPhoto(random.choice(PICS), caption=script.MANUELFILTER_TXT, parse_mode=enums.ParseMode.HTML),
+            reply_markup=reply_markup
         )
     elif query.data == "button":
         buttons = [[
             InlineKeyboardButton('👩‍🦯 𝖡𝖺𝖼𝗄', callback_data='manuelfilter')
         ]]
+        reply_markup = InlineKeyboardMarkup(buttons)
         await client.edit_message_media(
             query.message.chat.id, 
             query.message.id, 
-            InputMediaPhoto(random.choice(PICS))
-        )
-        reply_markup = InlineKeyboardMarkup(buttons)
-        await query.message.edit_text(
-            text=script.BUTTON_TXT,
-            reply_markup=reply_markup,
-            parse_mode=enums.ParseMode.HTML
+            InputMediaPhoto(random.choice(PICS), caption=script.BUTTON_TXT, parse_mode=enums.ParseMode.HTML),
+            reply_markup=reply_markup
         )
     elif query.data == "autofilter":
         buttons = [[
             InlineKeyboardButton('👩‍🦯 𝖡𝖺𝖼𝗄', callback_data='filters')
         ]]
+        reply_markup = InlineKeyboardMarkup(buttons)
         await client.edit_message_media(
             query.message.chat.id, 
             query.message.id, 
-            InputMediaPhoto(random.choice(PICS))
-        )
-        reply_markup = InlineKeyboardMarkup(buttons)
-        await query.message.edit_text(
-            text=script.AUTOFILTER_TXT,
-            reply_markup=reply_markup,
-            parse_mode=enums.ParseMode.HTML
+            InputMediaPhoto(random.choice(PICS), caption=script.AUTOFILTER_TXT, parse_mode=enums.ParseMode.HTML),
+            reply_markup=reply_markup
         )
     elif query.data == "coct":
         buttons = [[
             InlineKeyboardButton('👩‍🦯 𝖡𝖺𝖼𝗄', callback_data='help')
         ]]
+        reply_markup = InlineKeyboardMarkup(buttons)
         await client.edit_message_media(
             query.message.chat.id, 
             query.message.id, 
-            InputMediaPhoto(random.choice(PICS))
-        )
-        reply_markup = InlineKeyboardMarkup(buttons)
-        await query.message.edit_text(
-            text=script.CONNECTION_TXT,
-            reply_markup=reply_markup,
-            parse_mode=enums.ParseMode.HTML
+            InputMediaPhoto(random.choice(PICS), caption=script.CONNECTION_TXT, parse_mode=enums.ParseMode.HTML),
+            reply_markup=reply_markup
         )
     elif query.data == "extra":
         buttons = [[
             InlineKeyboardButton('👩‍🦯 𝖡𝖺𝖼𝗄', callback_data='help'),
             InlineKeyboardButton('⚠ 𝖠𝖽𝗆𝗂𝗇', callback_data='admin')
         ]]
+        reply_markup = InlineKeyboardMarkup(buttons)
         await client.edit_message_media(
             query.message.chat.id, 
             query.message.id, 
-            InputMediaPhoto(random.choice(PICS))
-        )
-        reply_markup = InlineKeyboardMarkup(buttons)
-        await query.message.edit_text(
-            text=script.EXTRAMOD_TXT,
-            reply_markup=reply_markup,
-            parse_mode=enums.ParseMode.HTML
+            InputMediaPhoto(random.choice(PICS), caption=script.EXTRAMOD_TXT, parse_mode=enums.ParseMode.HTML),
+            reply_markup=reply_markup
         )
     
     elif query.data == "store_file":
         buttons = [[
             InlineKeyboardButton('👩‍🦯 𝖡𝖺𝖼𝗄', callback_data='help')
         ]]
+        reply_markup = InlineKeyboardMarkup(buttons)
         await client.edit_message_media(
             query.message.chat.id, 
             query.message.id, 
-            InputMediaPhoto(random.choice(PICS))
-        )
-        reply_markup = InlineKeyboardMarkup(buttons)
-        await query.message.edit_text(
-            text=script.FILE_STORE_TXT,
-            reply_markup=reply_markup,
-            parse_mode=enums.ParseMode.HTML
+            InputMediaPhoto(random.choice(PICS), caption=script.FILE_STORE_TXT, parse_mode=enums.ParseMode.HTML),
+            reply_markup=reply_markup
         )
     
     elif query.data == "admin":
         buttons = [[
             InlineKeyboardButton('👩‍🦯 𝖡𝖺𝖼𝗄', callback_data='extra')
         ]]
+        reply_markup = InlineKeyboardMarkup(buttons)
         await client.edit_message_media(
             query.message.chat.id, 
             query.message.id, 
-            InputMediaPhoto(random.choice(PICS))
-        )
-        reply_markup = InlineKeyboardMarkup(buttons)
-        await query.message.edit_text(
-            text=script.ADMIN_TXT,
-            reply_markup=reply_markup,
-            parse_mode=enums.ParseMode.HTML
+            InputMediaPhoto(random.choice(PICS), caption=script.ADMIN_TXT, parse_mode=enums.ParseMode.HTML),
+            reply_markup=reply_markup
         )
     elif query.data == "stats":
         buttons = [[
             InlineKeyboardButton('👩‍🦯 𝖡𝖺𝖼𝗄', callback_data='help'),
             InlineKeyboardButton('♻️ 𝖱𝖾𝖿𝗋𝖾𝗌𝗁', callback_data='rfrsh')
         ]]
-        await client.edit_message_media(
-            query.message.chat.id, 
-            query.message.id, 
-            InputMediaPhoto(random.choice(PICS))
-        )
         reply_markup = InlineKeyboardMarkup(buttons)
-        total = await Media.count_documents()
-        users = await db.total_users_count()
-        chats = await db.total_chat_count()
-        monsize = await db.get_db_size()
+        total, users, chats, monsize = await asyncio.gather(
+            Media.count_documents(),
+            db.total_users_count(),
+            db.total_chat_count(),
+            db.get_db_size(),
+        )
         free = 536870912 - monsize
         monsize = get_size(monsize)
         free = get_size(free)
-        await query.message.edit_text(
-            text=script.STATUS_TXT.format(total, users, chats, monsize, free),
-            reply_markup=reply_markup,
-            parse_mode=enums.ParseMode.HTML
+        await client.edit_message_media(
+            query.message.chat.id, 
+            query.message.id, 
+            InputMediaPhoto(random.choice(PICS), caption=script.STATUS_TXT.format(total, users, chats, monsize, free), parse_mode=enums.ParseMode.HTML),
+            reply_markup=reply_markup
         )
     elif query.data == "rfrsh":
         await query.answer("Fetching MongoDb DataBase...")
@@ -1470,39 +1429,33 @@ async def cb_handler(client: Client, query: CallbackQuery):
             InlineKeyboardButton('👩‍🦯 𝖡𝖺𝖼𝗄', callback_data='help'),
             InlineKeyboardButton('♻️ 𝖱𝖾𝖿𝗋𝖾𝗌𝗁', callback_data='rfrsh')
         ]]
-        await client.edit_message_media(
-            query.message.chat.id, 
-            query.message.id, 
-            InputMediaPhoto(random.choice(PICS))
-        )
         reply_markup = InlineKeyboardMarkup(buttons)
-        total = await Media.count_documents()
-        users = await db.total_users_count()
-        chats = await db.total_chat_count()
-        monsize = await db.get_db_size()
+        total, users, chats, monsize = await asyncio.gather(
+            Media.count_documents(),
+            db.total_users_count(),
+            db.total_chat_count(),
+            db.get_db_size(),
+        )
         free = 536870912 - monsize
         monsize = get_size(monsize)
         free = get_size(free)
-        await query.message.edit_text(
-            text=script.STATUS_TXT.format(total, users, chats, monsize, free),
-            reply_markup=reply_markup,
-            parse_mode=enums.ParseMode.HTML
+        await client.edit_message_media(
+            query.message.chat.id, 
+            query.message.id, 
+            InputMediaPhoto(random.choice(PICS), caption=script.STATUS_TXT.format(total, users, chats, monsize, free), parse_mode=enums.ParseMode.HTML),
+            reply_markup=reply_markup
         )
     elif query.data == "owner_info":
             btn = [[
                     InlineKeyboardButton("👩‍🦯 𝖡𝖺𝖼𝗄", callback_data="start"),
                     InlineKeyboardButton("📞 𝖢𝗈𝗇𝗍𝖺𝖼𝗍", url=f"https://telegram.me/isaiminiprime_admin")
                   ]]
+            reply_markup = InlineKeyboardMarkup(btn)
             await client.edit_message_media(
                 query.message.chat.id, 
                 query.message.id, 
-                InputMediaPhoto(random.choice(PICS))
-            )
-            reply_markup = InlineKeyboardMarkup(btn)
-            await query.message.edit_text(
-                text=(script.OWNER_INFO),
-                reply_markup=reply_markup,
-                parse_mode=enums.ParseMode.HTML
+                InputMediaPhoto(random.choice(PICS), caption=script.OWNER_INFO, parse_mode=enums.ParseMode.HTML),
+                reply_markup=reply_markup
             )
 
     elif query.data.startswith("setgs"):
@@ -1580,39 +1533,30 @@ async def cb_handler(client: Client, query: CallbackQuery):
 
     
 async def auto_filter(client, msg, spoll=False):
-    reqstr1 = msg.from_user.id if msg.from_user else 0
-    reqstr = await client.get_users(reqstr1)
     if not spoll:
         if msg.text.startswith("/"):
             return
         try:
             gchat_id = int(msg.chat.id)
-            chat_info = await client.get_chat(gchat_id)
+            chat_info = temp.CHAT_CACHE.get(gchat_id)
+            if chat_info is None:
+                chat_info = await client.get_chat(gchat_id)
+                temp.CHAT_CACHE[gchat_id] = chat_info
             await send_react(chat_info, msg)
         except:
             pass
         stick = await msg.reply_sticker(sticker="CAACAgUAAyEFAASPEsRdAAMDZyoXgs_EG_JVNPlDspojKwgkXo4AAiQTAAJM0EhUV_t4MXghJ8MeBA")
         message = msg
         settings = await get_settings(message.chat.id)
-        if re.findall("((^\/|^,|^!|^\.|^[\U0001F600-\U000E007F]).*)", message.text):
+        if IGNORED_PREFIX_RE.findall(message.text):
             await stick.delete()
             return
         if len(message.text) < 100:
-            search = message.text
-            search = search.lower()
-            find = search.split(" ")
-            search = ""
-            removes = ["in","upload", "series", "full", "horror", "thriller", "mystery", "print", "file", "movie", "dub", "download"]
-            for x in find:
-                if x in removes:
-                    continue
-                else:
-                    search = search + x + " "
-            search = re.sub(r"\b(pl(i|e)*?(s|z+|ease|se|ese|(e+)s(e)?)|((send|snd|giv(e)?|gib)(\sme)?)|movie(s)?|new|latest|bro|bruh|broh|helo|that|find|dubbed|link|venum|iruka|pannunga|pannungga|anuppunga|anupunga|anuppungga|anupungga|film|undo|kitti|kitty|tharu|kittumo|kittum|movie|any(one)|with\ssubtitle(s)?)", "", search, flags=re.IGNORECASE)
-            search = re.sub(r"\s+", " ", search).strip()
-            search = search.replace("-", " ")
-            search = search.replace(":", "")
-            search = search.replace(".", "")
+            find = message.text.lower().split(" ")
+            search = " ".join(x for x in find if x not in SEARCH_REMOVES)
+            search = SEARCH_CLEAN_RE.sub("", search)
+            search = WHITESPACE_RE.sub(" ", search).strip()
+            search = search.replace("-", " ").replace(":", "").replace(".", "")
             files, offset, total_results = await get_search_results(message.chat.id ,search, offset=0, filter=True)
             settings = await get_settings(message.chat.id)
             if not files:
@@ -1702,7 +1646,6 @@ async def auto_filter(client, msg, spoll=False):
     
     if offset != "":
         try:
-            settings = await get_settings(message.chat.id)
             if settings['max_btn']:
                 btn.append(
             [
@@ -1790,17 +1733,13 @@ async def auto_filter(client, msg, spoll=False):
             hehe = await message.reply_photo(photo=imdb.get('poster'), caption=cap[:1024] + files_link + end_cap, reply_markup=InlineKeyboardMarkup(btn), parse_mode=enums.ParseMode.HTML)
             try:
                 if settings['auto_delete']:
-                    await asyncio.sleep(300)
-                    await hehe.delete()
-                    await message.delete()
+                    schedule_delete(300, hehe, message)
             except KeyError:
                 grpid = await active_connection(str(message.from_user.id))
                 await save_group_settings(grpid, 'auto_delete', True)
                 settings = await get_settings(message.chat.id)
                 if settings['auto_delete']:
-                    await asyncio.sleep(300)
-                    await hehe.delete()
-                    await message.delete()
+                    schedule_delete(300, hehe, message)
         except (MediaEmpty, PhotoInvalidDimensions, WebpageMediaEmpty):
             pic = imdb.get('poster')
             poster = pic.replace('.jpg', "._V1_UX360.jpg")
@@ -1809,17 +1748,13 @@ async def auto_filter(client, msg, spoll=False):
             hmm = await message.reply_photo(photo=poster, caption=cap[:1024] + files_link + end_cap, reply_markup=InlineKeyboardMarkup(btn), parse_mode=enums.ParseMode.HTML)
             try:
                 if settings['auto_delete']:
-                    await asyncio.sleep(300)
-                    await hmm.delete()
-                    await message.delete()
+                    schedule_delete(300, hmm, message)
             except KeyError:
                 grpid = await active_connection(str(message.from_user.id))
                 await save_group_settings(grpid, 'auto_delete', True)
                 settings = await get_settings(message.chat.id)
                 if settings['auto_delete']:
-                    await asyncio.sleep(300)
-                    await hmm.delete()
-                    await message.delete()
+                    schedule_delete(300, hmm, message)
         except Exception as e:
             logger.exception(e)
             if not spoll:
@@ -1827,34 +1762,26 @@ async def auto_filter(client, msg, spoll=False):
             fek = await message.reply_photo(photo=NOR_IMG, caption=cap + files_link + end_cap, reply_markup=InlineKeyboardMarkup(btn), parse_mode=enums.ParseMode.HTML)
             try:
                 if settings['auto_delete']:
-                    await asyncio.sleep(300)
-                    await fek.delete()
-                    await message.delete()
+                    schedule_delete(300, fek, message)
             except KeyError:
                 grpid = await active_connection(str(message.from_user.id))
                 await save_group_settings(grpid, 'auto_delete', True)
                 settings = await get_settings(message.chat.id)
                 if settings['auto_delete']:
-                    await asyncio.sleep(300)
-                    await fek.delete()
-                    await message.delete()
+                    schedule_delete(300, fek, message)
     else:
         if not spoll:
                 await stick.delete()
         fuk = await message.reply_text(text=cap + files_link + end_cap, reply_markup=InlineKeyboardMarkup(btn), protect_content=True, parse_mode=enums.ParseMode.HTML)
         try:
             if settings['auto_delete']:
-                await asyncio.sleep(300)
-                await fuk.delete()
-                await message.delete()
+                schedule_delete(300, fuk, message)
         except KeyError:
             grpid = await active_connection(str(message.from_user.id))
             await save_group_settings(grpid, 'auto_delete', True)
             settings = await get_settings(message.chat.id)
             if settings['auto_delete']:
-                await asyncio.sleep(300)
-                await fuk.delete()
-                await message.delete()
+                schedule_delete(300, fuk, message)
     if spoll:
         await msg.message.delete()
 
@@ -1867,9 +1794,7 @@ async def advantage_spell_chok(client, message):
     ],[
         InlineKeyboardButton("‼️ 𝖱𝖾𝗉𝗈𝗋𝗍 𝗍𝗈 𝖺𝖽𝗆𝗂𝗇 ‼️", url=f"https://t.me/Isaiminiprime_admin_bot?text=Hi+%F0%9F%91%A4Admin%2C+I+Couldn%27t+Find+This+👉+{encoded_search}+👈+in+Your+Bots.+For+Your+Kind+Attention")
     ]]
-    query = re.sub(
-        r"\b(pl(i|e)*?(s|z+|ease|se|ese|(e+)s(e)?)|((send|snd|giv(e)?|gib)(\sme)?)|season|episode|movie(s)?|new|latest|br((o|u)h?)*|^h(e|a)?(l)*(o)*|mal(ayalam)?|t(h)?amil|dub(b)?ed|file|that|find|und(o)*|kit(t(i|y)?)?o(w)?|thar(u)?(o)*w?|kittum(o)*|aya(k)*(um(o)*)?|full\smovie|any(one)|with\ssubtitle(s)?)",
-        "", search, flags=re.IGNORECASE)  # pls contribute some common words
+    query = SPELL_CLEAN_RE.sub("", search)
     query = query.strip()
     try:
         movies = await get_poster(query, bulk=True)
@@ -1879,12 +1804,7 @@ async def advantage_spell_chok(client, message):
             caption=script.I_CUDNT.format(search),
             reply_markup=InlineKeyboardMarkup(button)
         )
-        await asyncio.sleep(60)
-        await n.delete()
-        try:
-            await message.delete()
-        except:
-            pass
+        schedule_delete(60, n, message)
         return
 
     if not movies:
@@ -1893,12 +1813,7 @@ async def advantage_spell_chok(client, message):
             caption=script.I_CUDNT.format(search),
             reply_markup=InlineKeyboardMarkup(button)
         )
-        await asyncio.sleep(60)
-        await n.delete()
-        try:
-            await message.delete()
-        except:
-            pass
+        schedule_delete(60, n, message)
         return
 
     user = message.from_user.id if message.from_user else 0
@@ -1914,12 +1829,7 @@ async def advantage_spell_chok(client, message):
             caption=script.I_CUDNT.format(search),
             reply_markup=InlineKeyboardMarkup(button)
         )
-        await asyncio.sleep(60)
-        await n.delete()
-        try:
-            await message.delete()
-        except:
-            pass
+        schedule_delete(60, n, message)
         return
 
     valid_movies = [movie for movie in movielist if len(f"spolling#{user}#{movie}") <= 64]
@@ -1930,12 +1840,7 @@ async def advantage_spell_chok(client, message):
             caption=script.I_CUDNT.format(search),
             reply_markup=InlineKeyboardMarkup(button)
         )
-        await asyncio.sleep(60)
-        await n.delete()
-        try:
-            await message.delete()
-        except:
-            pass
+        schedule_delete(60, n, message)
         return
 
     buttons = []
@@ -1950,12 +1855,7 @@ async def advantage_spell_chok(client, message):
         caption=script.CUDNT_FND.format(search),
         reply_markup=InlineKeyboardMarkup(buttons)
     )
-    await asyncio.sleep(300)
-    await s.delete()
-    try:
-        await message.delete()
-    except:
-        pass    
+    schedule_delete(300, s, message)    
 
 async def manual_filters(client, message, text=False):
     settings = await get_settings(message.chat.id)
@@ -1987,27 +1887,23 @@ async def manual_filters(client, message, text=False):
                                     await auto_filter(client, message)
                                     try:
                                         if settings['auto_delete']:
-                                            await asyncio.sleep(300)
-                                            await piroxrk.delete()
+                                            schedule_delete(300, piroxrk)
                                     except KeyError:
                                         grpid = await active_connection(str(message.from_user.id))
                                         await save_group_settings(grpid, 'auto_delete', True)
                                         settings = await get_settings(message.chat.id)
                                         if settings['auto_delete']:
-                                            await asyncio.sleep(300)
-                                            await piroxrk.delete()
+                                            schedule_delete(300, piroxrk)
                                 else:
                                     try:
                                         if settings['auto_delete']:
-                                            await asyncio.sleep(300)
-                                            await piroxrk.delete()
+                                            schedule_delete(300, piroxrk)
                                     except KeyError:
                                         grpid = await active_connection(str(message.from_user.id))
                                         await save_group_settings(grpid, 'auto_delete', True)
                                         settings = await get_settings(message.chat.id)
                                         if settings['auto_delete']:
-                                            await asyncio.sleep(300)
-                                            await piroxrk.delete()
+                                            schedule_delete(300, piroxrk)
                             except KeyError:
                                 grpid = await active_connection(str(message.from_user.id))
                                 await save_group_settings(grpid, 'auto_ffilter', True)
@@ -2016,7 +1912,7 @@ async def manual_filters(client, message, text=False):
                                     await auto_filter(client, message)
 
                         else:
-                            button = eval(btn)
+                            button = _safe_eval_buttons(btn)
                             piroxrk = await client.send_message(
                                 group_id,
                                 reply_text,
@@ -2030,27 +1926,23 @@ async def manual_filters(client, message, text=False):
                                     await auto_filter(client, message)
                                     try:
                                         if settings['auto_delete']:
-                                            await asyncio.sleep(300)
-                                            await piroxrk.delete()
+                                            schedule_delete(300, piroxrk)
                                     except KeyError:
                                         grpid = await active_connection(str(message.from_user.id))
                                         await save_group_settings(grpid, 'auto_delete', True)
                                         settings = await get_settings(message.chat.id)
                                         if settings['auto_delete']:
-                                            await asyncio.sleep(300)
-                                            await piroxrk.delete()
+                                            schedule_delete(300, piroxrk)
                                 else:
                                     try:
                                         if settings['auto_delete']:
-                                            await asyncio.sleep(300)
-                                            await piroxrk.delete()
+                                            schedule_delete(300, piroxrk)
                                     except KeyError:
                                         grpid = await active_connection(str(message.from_user.id))
                                         await save_group_settings(grpid, 'auto_delete', True)
                                         settings = await get_settings(message.chat.id)
                                         if settings['auto_delete']:
-                                            await asyncio.sleep(300)
-                                            await piroxrk.delete()
+                                            schedule_delete(300, piroxrk)
                             except KeyError:
                                 grpid = await active_connection(str(message.from_user.id))
                                 await save_group_settings(grpid, 'auto_ffilter', True)
@@ -2071,27 +1963,23 @@ async def manual_filters(client, message, text=False):
                                 await auto_filter(client, message)
                                 try:
                                     if settings['auto_delete']:
-                                        await asyncio.sleep(300)
-                                        await piroxrk.delete()
+                                        schedule_delete(300, piroxrk)
                                 except KeyError:
                                     grpid = await active_connection(str(message.from_user.id))
                                     await save_group_settings(grpid, 'auto_delete', True)
                                     settings = await get_settings(message.chat.id)
                                     if settings['auto_delete']:
-                                        await asyncio.sleep(300)
-                                        await piroxrk.delete()
+                                        schedule_delete(300, piroxrk)
                             else:
                                 try:
                                     if settings['auto_delete']:
-                                        await asyncio.sleep(300)
-                                        await piroxrk.delete()
+                                        schedule_delete(300, piroxrk)
                                 except KeyError:
                                     grpid = await active_connection(str(message.from_user.id))
                                     await save_group_settings(grpid, 'auto_delete', True)
                                     settings = await get_settings(message.chat.id)
                                     if settings['auto_delete']:
-                                        await asyncio.sleep(300)
-                                        await piroxrk.delete()
+                                        schedule_delete(300, piroxrk)
                         except KeyError:
                             grpid = await active_connection(str(message.from_user.id))
                             await save_group_settings(grpid, 'auto_ffilter', True)
@@ -2100,7 +1988,7 @@ async def manual_filters(client, message, text=False):
                                 await auto_filter(client, message)
 
                     else:
-                        button = eval(btn)
+                        button = _safe_eval_buttons(btn)
                         piroxrk = await message.reply_cached_media(
                             fileid,
                             caption=reply_text or "",
@@ -2112,27 +2000,23 @@ async def manual_filters(client, message, text=False):
                                 await auto_filter(client, message)
                                 try:
                                     if settings['auto_delete']:
-                                        await asyncio.sleep(300)
-                                        await piroxrk.delete()
+                                        schedule_delete(300, piroxrk)
                                 except KeyError:
                                     grpid = await active_connection(str(message.from_user.id))
                                     await save_group_settings(grpid, 'auto_delete', True)
                                     settings = await get_settings(message.chat.id)
                                     if settings['auto_delete']:
-                                        await asyncio.sleep(300)
-                                        await piroxrk.delete()
+                                        schedule_delete(300, piroxrk)
                             else:
                                 try:
                                     if settings['auto_delete']:
-                                        await asyncio.sleep(300)
-                                        await piroxrk.delete()
+                                        schedule_delete(300, piroxrk)
                                 except KeyError:
                                     grpid = await active_connection(str(message.from_user.id))
                                     await save_group_settings(grpid, 'auto_delete', True)
                                     settings = await get_settings(message.chat.id)
                                     if settings['auto_delete']:
-                                        await asyncio.sleep(300)
-                                        await piroxrk.delete()
+                                        schedule_delete(300, piroxrk)
                         except KeyError:
                             grpid = await active_connection(str(message.from_user.id))
                             await save_group_settings(grpid, 'auto_ffilter', True)
@@ -2188,15 +2072,13 @@ async def global_filters(client, message, text=False):
                                     else:
                                         try:
                                             if settings['spell_check']:
-                                                await asyncio.sleep(120)
-                                                await joelkb.delete()
+                                                schedule_delete(120, joelkb)
                                         except KeyError:
                                             grpid = await active_connection(str(message.from_user.id))
                                             await save_group_settings(grpid, 'auto_delete', True)
                                             settings = await get_settings(message.chat.id)
                                             if settings['spell_check']:
-                                                await asyncio.sleep(120)
-                                                await joelkb.delete()
+                                                schedule_delete(120, joelkb)
                                 except KeyError:
                                     grpid = await active_connection(str(message.from_user.id))
                                     await save_group_settings(grpid, 'auto_ffilter', True)
@@ -2215,7 +2097,7 @@ async def global_filters(client, message, text=False):
                                         await joelkb.delete()
                             
                         else:
-                            button = eval(btn)
+                            button = _safe_eval_buttons(btn)
                             joelkb = await client.send_message(
                                 group_id,
                                 reply_text,
@@ -2241,15 +2123,13 @@ async def global_filters(client, message, text=False):
                                     else:
                                         try:
                                             if settings['spell_check']:
-                                                await asyncio.sleep(120)
-                                                await joelkb.delete()
+                                                schedule_delete(120, joelkb)
                                         except KeyError:
                                             grpid = await active_connection(str(message.from_user.id))
                                             await save_group_settings(grpid, 'auto_delete', True)
                                             settings = await get_settings(message.chat.id)
                                             if settings['spell_check']:
-                                                await asyncio.sleep(120)
-                                                await joelkb.delete()
+                                                schedule_delete(120, joelkb)
                                 except KeyError:
                                     grpid = await active_connection(str(message.from_user.id))
                                     await save_group_settings(grpid, 'auto_ffilter', True)
@@ -2292,15 +2172,13 @@ async def global_filters(client, message, text=False):
                                 else:
                                     try:
                                         if settings['spell_check']:
-                                            await asyncio.sleep(120)
-                                            await joelkb.delete()
+                                            schedule_delete(120, joelkb)
                                     except KeyError:
                                         grpid = await active_connection(str(message.from_user.id))
                                         await save_group_settings(grpid, 'auto_delete', True)
                                         settings = await get_settings(message.chat.id)
                                         if settings['spell_check']:
-                                            await asyncio.sleep(120)
-                                            await joelkb.delete()
+                                            schedule_delete(120, joelkb)
                             except KeyError:
                                 grpid = await active_connection(str(message.from_user.id))
                                 await save_group_settings(grpid, 'auto_ffilter', True)
@@ -2319,7 +2197,7 @@ async def global_filters(client, message, text=False):
                                     await joelkb.delete()
 
                     else:
-                        button = eval(btn)
+                        button = _safe_eval_buttons(btn)
                         joelkb = await message.reply_cached_media(
                             fileid,
                             caption=reply_text or "",
@@ -2344,15 +2222,13 @@ async def global_filters(client, message, text=False):
                                 else:
                                     try:
                                         if settings['spell_check']:
-                                            await asyncio.sleep(120)
-                                            await joelkb.delete()
+                                            schedule_delete(120, joelkb)
                                     except KeyError:
                                         grpid = await active_connection(str(message.from_user.id))
                                         await save_group_settings(grpid, 'auto_delete', True)
                                         settings = await get_settings(message.chat.id)
                                         if settings['spell_check']:
-                                            await asyncio.sleep(120)
-                                            await joelkb.delete()
+                                            schedule_delete(120, joelkb)
                             except KeyError:
                                 grpid = await active_connection(str(message.from_user.id))
                                 await save_group_settings(grpid, 'auto_ffilter', True)

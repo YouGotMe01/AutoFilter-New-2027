@@ -6,7 +6,7 @@ import mimetypes
 from info import BIN_CHANNEL
 from utils import temp
 from aiohttp import web
-from web.utils.custom_dl import TGCustomYield, chunk_size, offset_fix
+from web.utils.custom_dl import tg_custom_yield, get_cached_file_properties, chunk_size, offset_fix
 from web.utils.render_template import render_page
 from urllib.parse import quote_plus
 
@@ -73,46 +73,64 @@ async def old_stream_handler(request):
         
 
 async def media_streamer(request, message_id: int):
-    range_header = request.headers.get('Range', 0)
-    media_msg = await temp.BOT.get_messages(BIN_CHANNEL, message_id)
-    file_properties = await TGCustomYield().generate_file_properties(media_msg)
+    range_header = request.headers.get('Range')
+    media_msg, file_properties = await get_cached_file_properties(message_id)
     file_size = file_properties.file_size
 
     if range_header:
-        from_bytes, until_bytes = range_header.replace('bytes=', '').split('-')
-        from_bytes = int(from_bytes)
-        until_bytes = int(until_bytes) if until_bytes else file_size - 1
+        raw_range = range_header.strip().replace('bytes=', '', 1)
+        start_str, end_str = raw_range.split('-', 1)
+        if not start_str and end_str:
+            suffix = int(end_str)
+            from_bytes = max(file_size - suffix, 0)
+            until_bytes = file_size - 1
+        else:
+            from_bytes = int(start_str)
+            until_bytes = int(end_str) if end_str else file_size - 1
     else:
         from_bytes = request.http_range.start or 0
-        until_bytes = request.http_range.stop or file_size - 1
+        until_bytes = (request.http_range.stop - 1) if request.http_range.stop is not None else file_size - 1
 
-    req_length = until_bytes - from_bytes
+    if until_bytes >= file_size:
+        until_bytes = file_size - 1
+    if from_bytes < 0 or from_bytes > until_bytes or from_bytes >= file_size:
+        raise web.HTTPRequestRangeNotSatisfiable(headers={"Content-Range": f"bytes */{file_size}"})
+
+    req_length = until_bytes - from_bytes + 1
 
     new_chunk_size = await chunk_size(req_length)
     offset = await offset_fix(from_bytes, new_chunk_size)
     first_part_cut = from_bytes - offset
     last_part_cut = (until_bytes % new_chunk_size) + 1
-    part_count = math.ceil(req_length / new_chunk_size)
-    body = TGCustomYield().yield_file(media_msg, offset, first_part_cut, last_part_cut, part_count,
-                                      new_chunk_size)
+    part_count = (until_bytes // new_chunk_size) - (offset // new_chunk_size) + 1
+    body = tg_custom_yield.yield_file(
+        media_msg,
+        offset,
+        first_part_cut,
+        last_part_cut,
+        part_count,
+        new_chunk_size,
+        data=file_properties,
+        message_id=message_id,
+    )
 
     file_name = file_properties.file_name if file_properties.file_name \
         else f"{secrets.token_hex(2)}.jpeg"
+    guessed_mime = mimetypes.guess_type(file_name)[0]
     mime_type = file_properties.mime_type if file_properties.mime_type \
-        else f"{mimetypes.guess_type(file_name)}"
+        else (guessed_mime or "application/octet-stream")
 
-    return_resp = web.Response(
+    headers = {
+        "Content-Type": mime_type,
+        "Content-Disposition": f'attachment; filename="{file_name}"',
+        "Accept-Ranges": "bytes",
+        "Content-Length": str(req_length),
+    }
+    if range_header:
+        headers["Content-Range"] = f"bytes {from_bytes}-{until_bytes}/{file_size}"
+
+    return web.Response(
         status=206 if range_header else 200,
         body=body,
-        headers={
-            "Content-Type": mime_type,
-            "Content-Range": f"bytes {from_bytes}-{until_bytes}/{file_size}",
-            "Content-Disposition": f'attachment; filename="{file_name}"',
-            "Accept-Ranges": "bytes",
-        }
+        headers=headers,
     )
-
-    if return_resp.status == 200:
-        return_resp.headers.add("Content-Length", str(file_size))
-
-    return return_resp

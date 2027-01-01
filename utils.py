@@ -1,7 +1,9 @@
+from collections import OrderedDict
 import logging
 from pyrogram.errors import InputUserDeactivated, UserNotParticipant, FloodWait, UserIsBlocked, PeerIdInvalid
 from info import AUTH_CHANNEL, LONG_IMDB_DESCRIPTION, MAX_LIST_ELM, CUSTOM_FILE_CAPTION, UPDATES_CHNL
 from imdb import Cinemagoer 
+import aiohttp
 import asyncio
 from pyrogram.types import Message, InlineKeyboardButton, InlineKeyboardMarkup
 from pyrogram import enums
@@ -13,9 +15,8 @@ import time
 import pytz
 from datetime import datetime
 from typing import List, Any, Union, Optional, AsyncGenerator
+from cache_utils import TTLCache
 from database.users_chats_db import db
-from bs4 import BeautifulSoup
-import requests
 from shortzy import Shortzy
 
 logger = logging.getLogger(__name__)
@@ -24,6 +25,15 @@ logger.setLevel(logging.INFO)
 BTN_URL_REGEX = re.compile(
     r"(\[([^\[]+?)\]\((buttonurl|buttonalert):(?:/{0,2})(.+?)(:same)?\))"
 )
+YEAR_END_RE = re.compile(r'[1-2]\d{3}$', re.IGNORECASE)
+YEAR_ANY_RE = re.compile(r'[1-2]\d{3}', re.IGNORECASE)
+CHNL_PATTERNS = [
+    re.compile(r'^([\w\s-]+)\s(S\d{2})\s?(E(P|p)|E)\d{2}\s'),
+    re.compile(r'^([\w\.-]+)\.(S\d{2})(E(P|p)|E|e)\d{2}\.'),
+    re.compile(r'^([\w\s]+)\s(\d{4})\s(.*?)\s'),
+    re.compile(r'^([\w\.]+)\.(\d{4})\.(.*?)\.'),
+]
+LANGUAGE_KEYWORDS = ("tamil", "telugu", "malayalam", "kannada", "english", "hindi", "korean", "japanese")
 
 imdb = Cinemagoer() 
 
@@ -31,22 +41,89 @@ BANNED = {}
 SMART_OPEN = '“'
 SMART_CLOSE = '”'
 START_CHAR = ('\'', '"', SMART_OPEN)
-update_list = set()
+_UPDATE_LIST_MAX = 10000
+update_list = OrderedDict()
+_shortzy_cache = {}
+_background_tasks = set()
+
+
+def get_floodwait_seconds(exc):
+    """Return FloodWait delay across Pyrogram v1/v2 and Pyrofork."""
+    return getattr(exc, 'value', getattr(exc, 'x', 5))
+
+
+def _track_task(task):
+    _background_tasks.add(task)
+    task.add_done_callback(_background_tasks.discard)
+    return task
+
+
+async def _delete_messages_later(client, chat_id, msg_ids, delay):
+    try:
+        if delay > 0:
+            await asyncio.sleep(delay)
+        if not msg_ids:
+            return
+        for chunk in split_list(list(msg_ids), 100):
+            while True:
+                try:
+                    await client.delete_messages(chat_id, chunk)
+                    break
+                except FloodWait as e:
+                    await asyncio.sleep(get_floodwait_seconds(e))
+                except Exception:
+                    break
+    except asyncio.CancelledError:
+        pass
+    except Exception:
+        pass
+
+
+def schedule_delete_ids(client, chat_id, msg_ids, delay):
+    """Schedule non-blocking deletion of message IDs without holding Pyrogram workers."""
+    valid_ids = [mid for mid in msg_ids if mid is not None]
+    if not valid_ids:
+        return None
+    return _track_task(asyncio.create_task(_delete_messages_later(client, chat_id, valid_ids, delay)))
+
+
+def schedule_delete(delay, *messages, client=None):
+    """Schedule non-blocking batched deletion of Pyrogram Message objects."""
+    by_chat = {}
+    fallback_client = client
+    for msg in messages:
+        if msg is None:
+            continue
+        chat = getattr(msg, 'chat', None)
+        msg_id = getattr(msg, 'id', None)
+        if chat is None or msg_id is None:
+            continue
+        if fallback_client is None:
+            fallback_client = getattr(msg, '_client', None) or temp.BOT
+        by_chat.setdefault(chat.id, []).append(msg_id)
+    if not fallback_client:
+        return
+    for chat_id, msg_ids in by_chat.items():
+        schedule_delete_ids(fallback_client, chat_id, msg_ids, delay)
+
 
 # temp db for banned 
 class temp(object):
-    BANNED_USERS = []
-    BANNED_CHATS = []
+    BANNED_USERS = set()
+    BANNED_CHATS = set()
     ME = None
     CURRENT=int(os.environ.get("SKIP", 2))
     CANCEL = False
-    MELCOW = {}
-    FILES = {}
+    MELCOW = TTLCache(maxsize=1024, ttl=3600)
+    FILES = TTLCache(maxsize=4096, ttl=1800)
     U_NAME = None
     B_NAME = None
-    SETTINGS = {}
-    FILES_IDS = {}
-    SPELL_CHECK = {}
+    SETTINGS = TTLCache(maxsize=2048, ttl=3600)
+    FILES_IDS = TTLCache(maxsize=4096, ttl=1800)
+    SPELL_CHECK = TTLCache(maxsize=2048, ttl=900)
+    BIN_CACHE = TTLCache(maxsize=4096, ttl=86400)
+    CHAT_CACHE = TTLCache(maxsize=1024, ttl=600)
+    POSTER_CACHE = TTLCache(maxsize=2048, ttl=3600)
     BOT = None
 
 async def is_subscribed(bot, query):
@@ -63,37 +140,47 @@ async def is_subscribed(bot, query):
     return False
 
 async def get_poster(query, bulk=False, id=False, file=None):
+    year = None
     if not id:
         query = (query.strip()).lower()
         title = query
-        year = re.findall(r'[1-2]\d{3}$', query, re.IGNORECASE)
-        if year:
-            year = list_to_str(year[:1])
+        year_matches = YEAR_END_RE.findall(query)
+        if year_matches:
+            year = list_to_str(year_matches[:1])
             title = (query.replace(year, "")).strip()
         elif file is not None:
-            year = re.findall(r'[1-2]\d{3}', file, re.IGNORECASE)
-            if year:
-                year = list_to_str(year[:1]) 
-        else:
-            year = None
-        movieid = imdb.search_movie(title.lower(), results=10)
+            year_matches = YEAR_ANY_RE.findall(file)
+            if year_matches:
+                year = list_to_str(year_matches[:1])
+        cache_key = ('search', title, year, bool(bulk))
+        cached = temp.POSTER_CACHE.get(cache_key)
+        if cached is not None:
+            return cached
+        movieid = await asyncio.to_thread(imdb.search_movie, title.lower(), results=10)
         if not movieid:
             return None
         if year:
-            filtered=list(filter(lambda k: str(k.get('year')) == str(year), movieid))
+            filtered = list(filter(lambda k: str(k.get('year')) == str(year), movieid))
             if not filtered:
                 filtered = movieid
         else:
             filtered = movieid
-        movieid=list(filter(lambda k: k.get('kind') in ['movie', 'tv series'], filtered))
+        movieid = list(filter(lambda k: k.get('kind') in ['movie', 'tv series'], filtered))
         if not movieid:
             movieid = filtered
         if bulk:
+            temp.POSTER_CACHE[cache_key] = movieid
             return movieid
         movieid = movieid[0].movieID
     else:
         movieid = query
-    movie = imdb.get_movie(movieid)
+        cache_key = ('id', str(movieid), False, None)
+        cached = temp.POSTER_CACHE.get(cache_key)
+        if cached is not None:
+            return cached
+    movie = await asyncio.to_thread(imdb.get_movie, movieid)
+    if not movie:
+        return None
     if movie.get("original air date"):
         date = movie["original air date"]
     elif movie.get("year"):
@@ -110,7 +197,7 @@ async def get_poster(query, bulk=False, id=False, file=None):
     if plot and len(plot) > 800:
         plot = plot[0:800] + "..."
 
-    return {
+    result = {
         'title': movie.get('title'),
         'votes': movie.get('votes'),
         "aka": list_to_str(movie.get("akas")),
@@ -139,13 +226,16 @@ async def get_poster(query, bulk=False, id=False, file=None):
         'rating': str(movie.get("rating")),
         'url':f'https://www.imdb.com/title/tt{movieid}'
     }
+    temp.POSTER_CACHE[cache_key] = result
+    temp.POSTER_CACHE[('id', str(movieid), False, None)] = result
+    return result
 
 async def broadcast_messages(user_id, message):
     try:
         await message.copy(chat_id=user_id)
         return True, "Success"
     except FloodWait as e:
-        await asyncio.sleep(e.x)
+        await asyncio.sleep(get_floodwait_seconds(e))
         return await broadcast_messages(user_id, message)
     except InputUserDeactivated:
         await db.delete_user(int(user_id))
@@ -170,22 +260,25 @@ async def broadcast_messages_group(chat_id, message):
             pass
         return True, "Succes"
     except FloodWait as e:
-        await asyncio.sleep(e.x)
+        await asyncio.sleep(get_floodwait_seconds(e))
         return await broadcast_messages_group(chat_id, message)
     except Exception as e:
         return False, "Error"
 
 async def search_gagala(text):
+    from bs4 import BeautifulSoup
     usr_agent = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
         'Chrome/61.0.3163.100 Safari/537.36'
-        }
+    }
     text = text.replace(" ", '+')
     url = f'https://www.google.com/search?q={text}'
-    response = requests.get(url, headers=usr_agent)
-    response.raise_for_status()
-    soup = BeautifulSoup(response.text, 'html.parser')
-    titles = soup.find_all( 'h3' )
+    async with aiohttp.ClientSession(headers=usr_agent) as session:
+        async with session.get(url, timeout=aiohttp.ClientTimeout(total=10)) as response:
+            response.raise_for_status()
+            html = await response.text()
+    soup = BeautifulSoup(html, 'html.parser')
+    titles = soup.find_all('h3')
     return [title.getText() for title in titles]
 
 
@@ -485,18 +578,21 @@ async def get_verify_status(user_id):
     return verify
 
 async def update_verify_status(user_id, verify_token="", is_verified=False, verified_time=0, link=""):
-    current = await get_verify_status(user_id)
-    current['verify_token'] = verify_token
-    current['is_verified'] = is_verified
-    current['verified_time'] = verified_time
-    current['link'] = link
-    await db.update_verify_status(user_id, current)
+    await db.update_verify_status(user_id, {
+        'verify_token': verify_token,
+        'is_verified': is_verified,
+        'verified_time': verified_time,
+        'link': link,
+    })
     
 
 async def get_shortlink(url, api, link):
-    shortzy = Shortzy(api_key=api, base_site=url)
-    link = await shortzy.convert(link)
-    return link
+    cache_key = (url, api)
+    shortzy = _shortzy_cache.get(cache_key)
+    if shortzy is None:
+        shortzy = Shortzy(api_key=api, base_site=url)
+        _shortzy_cache[cache_key] = shortzy
+    return await shortzy.convert(link)
 
 def get_readable_time(seconds):
     periods = [('day', 86400), ('hours', 3600), ('mins', 60), ('secs', 1)]
@@ -507,41 +603,28 @@ def get_readable_time(seconds):
             result += f'{int(period_value)}{period_name}'
     return result
 
+def _record_update_key(key):
+    if key in update_list:
+        update_list.move_to_end(key)
+        return False
+    if len(update_list) >= _UPDATE_LIST_MAX:
+        update_list.popitem(last=False)
+    update_list[key] = True
+    return True
+
 async def add_chnl_message(file_name):
-    pattern = [
-        (r'^([\w\s-]+)\s(S\d{2})\s?(E(P|p)|E)\d{2}\s'),
-        (r'^([\w\.-]+)\.(S\d{2})(E(P|p)|E|e)\d{2}\.'),
-        (r'^([\w\s]+)\s(\d{4})\s(.*?)\s'),
-        (r'^([\w\.]+)\.(\d{4})\.(.*?)\.')
-    ]
-    
-    for pat in pattern:
-        match = re.match(pat, file_name)
+    for pat in CHNL_PATTERNS:
+        match = pat.match(file_name)
         if match:
             movie_name = match.group(1)
-            year = match.group(2) if len(match.groups()) > 1  else None
+            year = match.group(2) if len(match.groups()) > 1 else None
             mov_name = file_name.lower()
-            list1 = []
-            language_keywords = ["tamil", "telugu", "malayalam", "kannada", "english", "hindi", "korean", "japanese"]
-            for lang in language_keywords:
-                substring_index = mov_name.find(lang)
-                if substring_index != -1:
-                    capitalized_lang = lang.capitalize()
-                    list1.append(capitalized_lang.strip())
-            if len(list1) >= 1:
-                if (movie_name, list1[0]) in update_list:
-                    return None, None, None
-            else:
-                if (movie_name, 'No Lang') in update_list:
-                    return None, None, None
-            if len(list1) >= 1:
-                update_list.add((movie_name, list1[0]))
-                return movie_name, year, list1
-            else:
-                update_list.add((movie_name, 'No Lang'))
-                return movie_name, year, None
-    else:
-        return None, None, None
+            list1 = [lang.capitalize() for lang in LANGUAGE_KEYWORDS if lang in mov_name]
+            key = (movie_name, list1[0] if list1 else 'No Lang')
+            if not _record_update_key(key):
+                return None, None, None
+            return movie_name, year, (list1 if list1 else None)
+    return None, None, None
 
 def humanbytes(size):
     if not size:
@@ -569,9 +652,18 @@ async def send_all(bot, userid, files, ident):
                 f_caption = f_caption
         if f_caption is None:
             f_caption = f"{title}"
-        await bot.send_cached_media(
-            chat_id=userid,
-            file_id=file.file_id,
-            caption=f_caption,
-            protect_content=True if ident == "filep" else False,
-            reply_markup=InlineKeyboardMarkup( [ [ InlineKeyboardButton('⚔️ 𝖯𝖨𝖱𝖮 𝖴𝖯𝖣𝖠𝖳𝖤𝖲 ⚔️', url="https://t.me/piroxbots") ] ] ))
+        try:
+            await bot.send_cached_media(
+                chat_id=userid,
+                file_id=file.file_id,
+                caption=f_caption,
+                protect_content=True if ident == "filep" else False,
+                reply_markup=InlineKeyboardMarkup( [ [ InlineKeyboardButton('⚔️ 𝖯𝖨𝖱𝖮 𝖴𝖯𝖣𝖠𝖳𝖤𝖲 ⚔️', url="https://t.me/piroxbots") ] ] ))
+        except FloodWait as e:
+            await asyncio.sleep(get_floodwait_seconds(e))
+            await bot.send_cached_media(
+                chat_id=userid,
+                file_id=file.file_id,
+                caption=f_caption,
+                protect_content=True if ident == "filep" else False,
+                reply_markup=InlineKeyboardMarkup( [ [ InlineKeyboardButton('⚔️ 𝖯𝖨𝖱𝖮 𝖴𝖯𝖣𝖠𝖳𝖤𝖲 ⚔️', url="https://t.me/piroxbots") ] ] ))

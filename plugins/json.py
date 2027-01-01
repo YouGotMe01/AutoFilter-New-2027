@@ -1,12 +1,9 @@
-import os
+import io
 from pyrogram import Client, filters
 from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton, Message, CallbackQuery
 
 @Client.on_message(filters.command(["json", 'js', 'showjson']))
 async def jsonify(_, message):
-    the_real_message = None
-    reply_to_id = None
-
     if message.reply_to_message:
         the_real_message = message.reply_to_message
     else:
@@ -24,8 +21,8 @@ async def jsonify(_, message):
         )
         await message.reply_text(f"<code>{the_real_message}</code>", reply_markup=pk, quote=True)
     except Exception as e:
-        with open("json.text", "w+", encoding="utf8") as out_file:
-            out_file.write(str(the_real_message))
+        buf = io.BytesIO(str(the_real_message).encode("utf8"))
+        buf.name = "json.text"
         reply_markup = InlineKeyboardMarkup(
             [
                 [
@@ -37,11 +34,9 @@ async def jsonify(_, message):
             ]
         )
         await message.reply_document(
-            document="json.text",
+            document=buf,
             caption=str(e),
             disable_notification=True,
             quote=True,
             reply_markup=reply_markup
-        )            
-        os.remove("json.text")
-
+        )

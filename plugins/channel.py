@@ -18,7 +18,7 @@ async def media(bot, message):
     media = getattr(message, message.media.value, None)
     if (str(media.file_name).lower()).endswith(tuple(INDEX_EXTENSIONS)):
         media.caption = message.caption
-        text, dup = await save_file(media)
+        text, dup = await save_file(media, file_type=message.media.value)
         if dup == 1:
             cap_txt = media.caption if media.caption else media.file_name
             mv_naam, year, languages = await add_chnl_message(cap_txt)
