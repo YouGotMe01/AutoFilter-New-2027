@@ -11,9 +11,86 @@ CMD = ["/", "."]
 async def check_alive(_, message):
     await message.reply_text("<blockquote><b>Alive? I am Perfect 💥 Since You Came Here are Some Goodies For You 💕</b>\n</blockquote>Click ➠ /start For Start Menu.\n\nClick ➠ /help For Search Help.\n\nClick ➠ /donate For Respect++.\n<blockquote><b>Have a Great Day Ahead ❣️</b></blockquote>")
 
+ADMIN_HELP_TXT = """<b>📋 All Bot Commands (Admin View)</b>
+
+<b>General &amp; Search</b>
+• /start — Main menu &amp; file link handler
+• /help — Show this list (search help for users)
+• /alive — Check if bot is online
+• /movie — Movie search format (60s auto-delete)
+• /series — Series search format (60s auto-delete)
+• /imdb, /search — Search IMDb details
+• /request — Submit request in group (or #request)
+• /donate — Donation info
+• /ping — Response latency
+• /id — Chat, user, or replied file ID
+• /info — Telegram user profile info
+• /json, /js, /showjson — Raw message JSON
+• /stats — DB counts &amp; storage usage
+• /status — Uptime, CPU, RAM &amp; disk usage
+
+<b>Connections &amp; Settings</b>
+• /connect — Connect a group to PM
+• /disconnect — Disconnect current group
+• /connections — Manage connected groups (PM)
+• /settings — Open group settings menu
+• /set_template — Set custom IMDb caption template
+
+<b>Manual Filters</b>
+• /filter, /addf — Add a group filter
+• /filters, /viewfilters — List group filters
+• /del — Delete a group filter
+• /delall — Delete all group filters
+
+<b>Global Filters (Admin)</b>
+• /gfilter, /addg — Add a global filter
+• /gfilters, /viewgfilters — List global filters
+• /delg — Delete a global filter
+• /delallg — Delete all global filters
+
+<b>Indexing &amp; Files</b>
+• /index — Index channel files (PM)
+• /setskip — Set indexing start skip number
+• /channel — List indexed channels
+• /delete — Delete replied file from DB
+• /deletefiles — Bulk delete by keyword (PM)
+• /deleteall — Delete all indexed files
+
+<b>File Store</b>
+• /link, /plink — Shareable link (p = protected)
+• /batch, /pbatch — Batch link for message range
+
+<b>Broadcast &amp; Moderation (Admin)</b>
+• /broadcast — Reply to broadcast to all users
+• /group_broadcast — Reply to broadcast to groups
+• /send, /usend — Reply to send to a user ID
+• /gsend — Reply to send to a group ID
+• /ban — Ban a user
+• /unban — Unban a user
+• /disable — Disable a group &amp; leave
+• /enable — Re-enable a disabled group
+• /leave — Leave a group
+• /invite — Create group invite link
+• /users — List saved users
+• /chats — List saved groups
+• /reset_token — Reset all user verify tokens
+
+<b>System (Admin)</b>
+• /logs — Download Logs.txt
+• /restart — Restart the bot process"""
+
+USER_HELP_TXT = "<b>Need Help? Check These For Searching Movies or Series 👇</b>\n\n<blockquote>🎥 For Movie Search Formats.</blockquote>\nClick ➠ /movie \n<blockquote>📂 For Series Search Formats.</blockquote>Click ➠ /series \n\n<b>Kindly Use Google For Spelling Before Searching Here.❣️</b>"
+
+
 @Client.on_message(filters.command("help", CMD))
 async def help(_, message):
-    await message.reply_text("<b>Need Help? Check These For Searching Movies or Series 👇</b>\n\n<blockquote>🎥 For Movie Search Formats.</blockquote>\nClick ➠ /movie \n<blockquote>📂 For Series Search Formats.</blockquote>Click ➠ /series \n\n<b>Kindly Use Google For Spelling Before Searching Here.❣️</b>")
+    is_admin = message.from_user and message.from_user.id in ADMINS
+    await message.reply_text(
+        ADMIN_HELP_TXT if is_admin else USER_HELP_TXT,
+        parse_mode=enums.ParseMode.HTML,
+        disable_web_page_preview=True,
+        quote=True,
+    )
 
 
 @Client.on_message(filters.command("movie", CMD))
