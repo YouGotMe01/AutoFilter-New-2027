@@ -1,3 +1,4 @@
+import asyncio
 import time
 import math
 import logging
@@ -11,6 +12,7 @@ from web.utils.render_template import render_page
 from urllib.parse import quote_plus
 
 routes = web.RouteTableDef()
+_warm_tasks = set()
 
 # From chatGPT
 home_template = """
@@ -52,17 +54,34 @@ async def root_route_handler(request):
     return web.Response(text=home_template, content_type='text/html')
 
 
-@routes.get("/watch/{message_id}")
+@routes.get("/favicon.ico")
+async def favicon_handler(request):
+    return web.Response(status=204)
+
+
+@routes.get(r"/watch/{message_id:\d+}")
 async def stream_handler(request):
     try:
         message_id = int(request.match_info['message_id'])
-        return web.Response(text=await render_page(message_id), content_type='text/html')
+        html = await render_page(message_id)
+        # Pre-warm the DC media session while the browser parses HTML / Plyr JS
+        async def _warm_session():
+            try:
+                media_msg, file_props = await get_cached_file_properties(message_id)
+                await tg_custom_yield.generate_media_session(temp.BOT, media_msg, data=file_props)
+            except Exception:
+                pass
+        task = asyncio.create_task(_warm_session())
+        _warm_tasks.add(task)
+        task.add_done_callback(_warm_tasks.discard)
+        return web.Response(text=html, content_type='text/html')
     except ValueError as e:
         logging.error(e)
         raise web.HTTPNotFound
-        
-@routes.get("/download/{message_id}")
-@routes.get("/{message_id}")
+
+
+@routes.get(r"/download/{message_id:\d+}")
+@routes.get(r"/{message_id:\d+}")
 async def old_stream_handler(request):
     try:
         message_id = int(request.match_info['message_id'])
@@ -125,6 +144,7 @@ async def media_streamer(request, message_id: int):
         "Content-Disposition": f'attachment; filename="{file_name}"',
         "Accept-Ranges": "bytes",
         "Content-Length": str(req_length),
+        "X-Accel-Buffering": "no",
     }
     if range_header:
         headers["Content-Range"] = f"bytes {from_bytes}-{until_bytes}/{file_size}"
