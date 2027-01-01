@@ -1,12 +1,32 @@
 
 import re
-from os import environ
+from os import environ, path
 import asyncio
 import json
 from collections import defaultdict
 from typing import Dict, List, Union
 from pyrogram import Client
 from time import time
+
+
+def _load_dotenv(env_path=path.join(path.dirname(path.abspath(__file__)), '.env')):
+    if not path.isfile(env_path):
+        return
+    with open(env_path, 'r', encoding='utf-8') as f:
+        for raw_line in f:
+            line = raw_line.strip()
+            if not line or line.startswith('#') or '=' not in line:
+                continue
+            key, value = line.split('=', 1)
+            key = key.strip()
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+                value = value[1:-1]
+            if key:
+                environ.setdefault(key, value)
+
+
+_load_dotenv()
 
 id_pattern = re.compile(r'^.\d+$')
 def is_enabled(value, default):

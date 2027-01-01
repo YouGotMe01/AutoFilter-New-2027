@@ -1,0 +1,67 @@
+[01/01/2027 08:54:53 PM:root:71:ERROR] invalid literal for int() with base 10: 'favicon.ico'
+[01/01/2027 08:55:15 PM:utils:135:ERROR] Telegram says: [400 CHANNEL_INVALID] (caused by "channels.GetChannels") Pyrogram 2.3.45 thinks: The channel parameter is invalid
+Traceback (most recent call last):
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\methods\advanced\resolve_peer.py", line 63, in resolve_peer
+    return await self.storage.get_peer_by_id(peer_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\storage\sqlite_storage.py", line 210, in get_peer_by_id
+    raise KeyError(f"ID not found: {peer_id}")
+KeyError: 'ID not found: -1001676503062'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\utils.py", line 131, in is_subscribed
+    user = await bot.get_chat_member(AUTH_CHANNEL, query.from_user.id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\methods\chats\get_chat_member.py", line 58, in get_chat_member
+    chat = await self.resolve_peer(chat_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\methods\advanced\resolve_peer.py", line 113, in resolve_peer
+    await self.invoke(
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\methods\advanced\invoke.py", line 80, in invoke
+    r = await self.session.invoke(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\session\session.py", line 420, in invoke
+    return await self.send(query, timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\session\session.py", line 377, in send
+    RPCError.raise_it(result, type(data))
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\errors\rpc_error.py", line 93, in raise_it
+    raise getattr(
+pyrogram.errors.exceptions.bad_request_400.ChannelInvalid: Telegram says: [400 CHANNEL_INVALID] (caused by "channels.GetChannels") Pyrogram 2.3.45 thinks: The channel parameter is invalid
+[01/01/2027 08:55:15 PM:pyrogram.dispatcher:376:ERROR] Telegram says: [400 CHANNEL_INVALID] (caused by "channels.GetChannels") Pyrogram 2.3.45 thinks: The channel parameter is invalid
+Traceback (most recent call last):
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\methods\advanced\resolve_peer.py", line 63, in resolve_peer
+    return await self.storage.get_peer_by_id(peer_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\storage\sqlite_storage.py", line 210, in get_peer_by_id
+    raise KeyError(f"ID not found: {peer_id}")
+KeyError: 'ID not found: -1001676503062'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\dispatcher.py", line 363, in handler_worker
+    await handler.callback(self.client, *args)
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\handlers\message_handler.py", line 154, in resolve_future_or_callback
+    await self.original_callback(client, message, *args)
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\plugins\commands.py", line 94, in start
+    invite_link = await client.create_chat_invite_link(int(AUTH_CHANNEL))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\methods\invite_links\create_chat_invite_link.py", line 93, in create_chat_invite_link
+    peer=await self.resolve_peer(chat_id),
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\methods\advanced\resolve_peer.py", line 113, in resolve_peer
+    await self.invoke(
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\methods\advanced\invoke.py", line 80, in invoke
+    r = await self.session.invoke(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\session\session.py", line 420, in invoke
+    return await self.send(query, timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\session\session.py", line 377, in send
+    RPCError.raise_it(result, type(data))
+  File "C:\Users\rohit\antigravity cli\AutoFilter-New-2027\.venv\Lib\site-packages\pyrogram\errors\rpc_error.py", line 93, in raise_it
+    raise getattr(
+pyrogram.errors.exceptions.bad_request_400.ChannelInvalid: Telegram says: [400 CHANNEL_INVALID] (caused by "channels.GetChannels") Pyrogram 2.3.45 thinks: The channel parameter is invalid
