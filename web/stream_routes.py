@@ -1,53 +1,98 @@
 import asyncio
-import time
-import math
 import logging
-import secrets
 import mimetypes
-from info import BIN_CHANNEL
-from utils import temp
+import secrets
 from aiohttp import web
+from utils import temp
 from web.utils.custom_dl import tg_custom_yield, get_cached_file_properties, chunk_size, offset_fix
 from web.utils.render_template import render_page
-from urllib.parse import quote_plus
 
 routes = web.RouteTableDef()
 _warm_tasks = set()
 
-# From chatGPT
-home_template = """
-<!DOCTYPE html>
+home_template = """<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#090b10">
     <title>Isaimini Prime Bot</title>
     <style>
-        /* Add your CSS styles for the chatbot title and image here */
-        /* Example styles for the title */
-        .chatbot-title {
-            text-align: center;
-            font-size: 24px;
-            margin-top: 20px;
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background: #090b10;
+            color: #f1f5f9;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 20px 14px;
+            -webkit-font-smoothing: antialiased;
         }
-
-        /* Example styles for the image */
-        .chatbot-image {
-            display: block;
-            margin: 0 auto;
-            max-width: 300px;
+        .card {
+            width: 100%;
+            max-width: 440px;
+            background: #111521;
+            border: 1px solid #232b42;
+            border-radius: 16px;
+            padding: 28px 22px;
+            text-align: center;
+        }
+        .thumb {
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 20px;
+            border: 1px solid #232b42;
+            margin-bottom: 16px;
+        }
+        h1 { font-size: 22px; font-weight: 750; margin-bottom: 8px; }
+        p { font-size: 14px; color: #94a3b8; margin-bottom: 20px; line-height: 1.45; }
+        .cta {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 11px;
+            background: #38bdf8;
+            color: #06131f;
+            font-size: 14px;
+            font-weight: 750;
+            text-decoration: none;
+            transition: filter 0.15s ease, transform 0.1s ease;
+        }
+        .cta:hover { filter: brightness(1.08); }
+        .cta:active { transform: scale(0.98); }
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 16px;
+            font-size: 12px;
+            color: #22c55e;
+            font-weight: 600;
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
         }
     </style>
 </head>
 <body>
-    <!-- Image above the chatbot title -->
-    <img src="https://graph.org/file/a27f4c86131d3278b3dc8.jpg" alt="Thumb Image" class="chatbot-image">
-
-    <!-- Chatbot title -->
-    <h1 class="chatbot-title"><a href=https://telegram.me/isaimini_updates>❤️ 𝗜𝘀𝗮𝗶𝗺𝗶𝗻𝗶 𝗣𝗿𝗶𝗺𝗲 ❤️</a></h1>
+    <main class="card">
+        <img src="https://graph.org/file/a27f4c86131d3278b3dc8.jpg" alt="Isaimini Prime" class="thumb" loading="lazy">
+        <h1>Isaimini Prime</h1>
+        <p>Fast Telegram file streaming &amp; direct downloads with VLC, MX Player, and Playit support.</p>
+        <a class="cta" href="https://telegram.me/isaimini_updates" target="_blank" rel="noopener">Open Telegram Channel</a>
+        <div class="status"><span class="dot" aria-hidden="true"></span>Server Online</div>
+    </main>
 </body>
 </html>
 """
+
 
 @routes.get("/", allow_head=True)
 async def root_route_handler(request):
@@ -63,14 +108,16 @@ async def favicon_handler(request):
 async def stream_handler(request):
     try:
         message_id = int(request.match_info['message_id'])
-        html = await render_page(message_id)
-        # Pre-warm the DC media session while the browser parses HTML / Plyr JS
+        user_agent = request.headers.get("User-Agent", "")
+        html = await render_page(message_id, user_agent=user_agent)
+
         async def _warm_session():
             try:
                 media_msg, file_props = await get_cached_file_properties(message_id)
                 await tg_custom_yield.generate_media_session(temp.BOT, media_msg, data=file_props)
             except Exception:
                 pass
+
         task = asyncio.create_task(_warm_session())
         _warm_tasks.add(task)
         task.add_done_callback(_warm_tasks.discard)
@@ -80,18 +127,27 @@ async def stream_handler(request):
         raise web.HTTPNotFound
 
 
-@routes.get(r"/download/{message_id:\d+}")
-@routes.get(r"/{message_id:\d+}")
-async def old_stream_handler(request):
+@routes.get(r"/download/{message_id:\d+}", allow_head=True)
+async def download_stream_handler(request):
     try:
         message_id = int(request.match_info['message_id'])
-        return await media_streamer(request, message_id)
+        return await media_streamer(request, message_id, disposition="attachment")
     except ValueError as e:
         logging.error(e)
         raise web.HTTPNotFound
-        
 
-async def media_streamer(request, message_id: int):
+
+@routes.get(r"/{message_id:\d+}", allow_head=True)
+async def old_stream_handler(request):
+    try:
+        message_id = int(request.match_info['message_id'])
+        return await media_streamer(request, message_id, disposition="inline")
+    except ValueError as e:
+        logging.error(e)
+        raise web.HTTPNotFound
+
+
+async def media_streamer(request, message_id: int, disposition: str = "inline"):
     range_header = request.headers.get('Range')
     media_msg, file_properties = await get_cached_file_properties(message_id)
     file_size = file_properties.file_size
@@ -117,6 +173,27 @@ async def media_streamer(request, message_id: int):
 
     req_length = until_bytes - from_bytes + 1
 
+    file_name = file_properties.file_name if file_properties.file_name \
+        else f"{secrets.token_hex(2)}.jpeg"
+    safe_header_name = file_name.replace("\r", " ").replace("\n", " ").replace('"', "'")
+    guessed_mime = mimetypes.guess_type(file_name)[0]
+    mime_type = file_properties.mime_type if file_properties.mime_type \
+        else (guessed_mime or "application/octet-stream")
+
+    headers = {
+        "Content-Type": mime_type,
+        "Content-Disposition": f'{disposition}; filename="{safe_header_name}"',
+        "Accept-Ranges": "bytes",
+        "Content-Length": str(req_length),
+        "X-Accel-Buffering": "no",
+    }
+    if range_header:
+        headers["Content-Range"] = f"bytes {from_bytes}-{until_bytes}/{file_size}"
+
+    status = 206 if range_header else 200
+    if request.method == "HEAD":
+        return web.Response(status=status, headers=headers)
+
     new_chunk_size = await chunk_size(req_length)
     offset = await offset_fix(from_bytes, new_chunk_size)
     first_part_cut = from_bytes - offset
@@ -133,24 +210,8 @@ async def media_streamer(request, message_id: int):
         message_id=message_id,
     )
 
-    file_name = file_properties.file_name if file_properties.file_name \
-        else f"{secrets.token_hex(2)}.jpeg"
-    guessed_mime = mimetypes.guess_type(file_name)[0]
-    mime_type = file_properties.mime_type if file_properties.mime_type \
-        else (guessed_mime or "application/octet-stream")
-
-    headers = {
-        "Content-Type": mime_type,
-        "Content-Disposition": f'attachment; filename="{file_name}"',
-        "Accept-Ranges": "bytes",
-        "Content-Length": str(req_length),
-        "X-Accel-Buffering": "no",
-    }
-    if range_header:
-        headers["Content-Range"] = f"bytes {from_bytes}-{until_bytes}/{file_size}"
-
     return web.Response(
-        status=206 if range_header else 200,
+        status=status,
         body=body,
         headers=headers,
     )

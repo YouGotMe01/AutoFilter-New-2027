@@ -1,4 +1,5 @@
 import html as html_lib
+import json
 import mimetypes
 import secrets
 import urllib.parse
@@ -8,8 +9,8 @@ from utils import get_size
 from web.utils.custom_dl import get_cached_file_properties
 
 _template_cache = {}
-_AUDIO_FORMATS = frozenset(('audio/mpeg', 'audio/mp4', 'audio/x-mpegurl', 'audio/vnd.wav'))
-_VIDEO_FORMATS = frozenset(('video/mp4', 'video/avi', 'video/ogg', 'video/h264', 'video/h265', 'video/x-matroska'))
+_AUDIO_FORMATS = frozenset(('audio/mpeg', 'audio/mp4', 'audio/x-mpegurl', 'audio/vnd.wav', 'audio/ogg', 'audio/flac', 'audio/aac', 'audio/webm'))
+_VIDEO_FORMATS = frozenset(('video/mp4', 'video/avi', 'video/ogg', 'video/h264', 'video/h265', 'video/x-matroska', 'video/webm', 'video/quicktime'))
 
 
 async def _load_template(path: str) -> str:
@@ -22,6 +23,36 @@ async def _load_template(path: str) -> str:
     return content
 
 
+def _js_json(value: str) -> str:
+    """Safely serialize string for inline <script> without allowing </script> breakout."""
+    return json.dumps(value).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+
+
+def _build_player_urls(stream_url: str, file_name: str, media_kind: str):
+    parsed = urllib.parse.urlsplit(stream_url)
+    scheme = parsed.scheme or "https"
+    url_no_scheme = stream_url.split("://", 1)[1] if "://" in stream_url else stream_url
+    quoted_title = urllib.parse.quote(file_name, safe="")
+    quoted_url = urllib.parse.quote(stream_url, safe="")
+    intent_mime = f"{media_kind}/*" if media_kind in ("video", "audio") else "*/*"
+
+    vlc_android = (
+        f"intent://{url_no_scheme}"
+        f"#Intent;scheme={scheme};package=org.videolan.vlc;type={intent_mime};S.title={quoted_title};end;"
+    )
+    vlc_scheme = f"vlc://{stream_url}"
+    mx_free = (
+        f"intent://{url_no_scheme}"
+        f"#Intent;scheme={scheme};package=com.mxtech.videoplayer.ad;type={intent_mime};S.title={quoted_title};end;"
+    )
+    mx_pro = (
+        f"intent://{url_no_scheme}"
+        f"#Intent;scheme={scheme};package=com.mxtech.videoplayer.pro;type={intent_mime};S.title={quoted_title};end;"
+    )
+    playit_url = f"playit://playerv2/video?url={quoted_url}&title={quoted_title}"
+    return vlc_android, vlc_scheme, mx_free, mx_pro, playit_url
+
+
 async def fetch_properties(message_id):
     _, file_properties = await get_cached_file_properties(message_id)
     file_name = file_properties.file_name if file_properties.file_name \
@@ -32,50 +63,78 @@ async def fetch_properties(message_id):
     return file_name, mime_type, file_properties.file_size
 
 
-async def render_page(message_id):
+async def render_page(message_id, user_agent: str = ""):
     file_name, mime_type, file_size_bytes = await fetch_properties(message_id)
+    base_url = URL if URL.endswith("/") else f"{URL}/"
+    stream_url = urllib.parse.urljoin(base_url, str(message_id))
+    download_url = urllib.parse.urljoin(base_url, f"download/{message_id}")
+
     safe_name = html_lib.escape(file_name, quote=True)
-    src = urllib.parse.urljoin(URL, str(message_id))
-    safe_src = html_lib.escape(src, quote=True)
+    safe_stream_url = html_lib.escape(stream_url, quote=True)
+    safe_download_url = html_lib.escape(download_url, quote=True)
+    file_size = html_lib.escape(get_size(file_size_bytes or 0) or "Unknown size", quote=True)
+
     mime_lower = mime_type.lower()
-    if mime_lower in _VIDEO_FORMATS:
+    is_video = mime_lower in _VIDEO_FORMATS or mime_lower.startswith("video/")
+    is_audio = mime_lower in _AUDIO_FORMATS or mime_lower.startswith("audio/")
+    media_kind = "video" if is_video else ("audio" if is_audio else "file")
+
+    vlc_android, vlc_scheme, mx_free, mx_pro, playit_url = _build_player_urls(stream_url, file_name, media_kind)
+    is_android = "android" in (user_agent or "").lower()
+    vlc_href = vlc_android if is_android else vlc_scheme
+
+    if is_video or is_audio:
         template = await _load_template('web/template/req.html')
-        heading = html_lib.escape(f'Watch {file_name}', quote=True)
-        tag = mime_type.split('/')[0].strip()
-        html = template.replace('tag', tag) % (heading, safe_name, safe_src)
-    elif mime_lower in _AUDIO_FORMATS:
-        template = await _load_template('web/template/req.html')
-        heading = html_lib.escape(f'Listen {file_name}', quote=True)
-        tag = mime_type.split('/')[0].strip()
-        html = template.replace('tag', tag) % (heading, safe_name, safe_src)
+        heading = html_lib.escape(f"{'Watch' if is_video else 'Listen'} {file_name}", quote=True)
+        media_label = "Video" if is_video else "Audio"
+        if is_video:
+            player_block = (
+                f'<div class="player-shell">'
+                f'<video id="player" class="player" controls playsinline preload="metadata">'
+                f'<source src="{safe_stream_url}" type="{html_lib.escape(mime_type, quote=True)}">'
+                f'</video>'
+                f'</div>'
+            )
+        else:
+            player_block = (
+                f'<div class="audio-shell">'
+                f'<div class="audio-badge" aria-hidden="true">♪</div>'
+                f'<audio id="player" class="player" controls preload="metadata">'
+                f'<source src="{safe_stream_url}" type="{html_lib.escape(mime_type, quote=True)}">'
+                f'</audio>'
+                f'</div>'
+            )
+        replacements = {
+            "__HEADING__": heading,
+            "__PLAYER_BLOCK__": player_block,
+            "__MEDIA_LABEL__": media_label,
+            "__FILE_SIZE__": file_size,
+            "__FILE_NAME__": safe_name,
+            "__VLC_HREF__": html_lib.escape(vlc_href, quote=True),
+            "__MX_URL__": html_lib.escape(mx_free, quote=True),
+            "__PLAYIT_URL__": html_lib.escape(playit_url, quote=True),
+            "__DOWNLOAD_URL__": safe_download_url,
+            "__STREAM_URL_JSON__": _js_json(stream_url),
+            "__VLC_ANDROID_JSON__": _js_json(vlc_android),
+            "__VLC_SCHEME_JSON__": _js_json(vlc_scheme),
+            "__MX_FREE_JSON__": _js_json(mx_free),
+            "__MX_PRO_JSON__": _js_json(mx_pro),
+        }
     else:
         template = await _load_template('web/template/dl.html')
-        heading = html_lib.escape(f'Download {file_name}', quote=True)
-        file_size = get_size(file_size_bytes or 0)
-        html = template % (heading, safe_name, safe_src, file_size)
-    current_url = html_lib.escape(f'{URL}{str(message_id)}', quote=True)
-    html_code = f'''
-   <p>
-    <center><h3>Click on 👇 button to watch in your favorite player or to Download</h3></center>
-    <center>
-        <button style="font-size: 20px; background-color: skyblue; border-radius: 10px;" onclick="window.location.href = 'intent:{current_url}#Intent;package=com.mxtech.videoplayer.ad;S.title={safe_name};end'">MX player</button> &nbsp
-        <button style="font-size: 20px; background-color: orange; border-radius: 10px;" onclick="window.location.href = 'vlc://{current_url}'">VLC player</button> &nbsp <br>
-        <p>&nbsp</p>
-        <button style="font-size: 20px; background-color: red; border-radius: 10px;" onclick="window.location.href = 'playit://playerv2/video?url={current_url}&amp;title={safe_name}'">Playit player</button> &nbsp <br>
-        <p>&nbsp</p>
-        <button style="font-size: 20px; background-color: yellow; border-radius: 10px;" onclick="window.location.href = '{current_url}'">Download and Watch</button> &nbsp
-    </center>
-</p>
-</p>
-<center>
-    <h2>
-        <a href="https://telegram.me/isaimini_updates">
-            <img src="https://graph.org/file/b57cdba982191a25db535.jpg" alt="isaimini" width="150" height="75">
-        </a>
-    </h2>
-</center>
+        heading = html_lib.escape(f"Download {file_name}", quote=True)
+        replacements = {
+            "__HEADING__": heading,
+            "__FILE_SIZE__": file_size,
+            "__FILE_NAME__": safe_name,
+            "__DOWNLOAD_URL__": safe_download_url,
+            "__VLC_HREF__": html_lib.escape(vlc_href, quote=True),
+            "__STREAM_URL_JSON__": _js_json(stream_url),
+            "__VLC_ANDROID_JSON__": _js_json(vlc_android),
+            "__VLC_SCHEME_JSON__": _js_json(vlc_scheme),
+        }
 
-'''
-
-    html += html_code
+    html = template
+    for placeholder, val in replacements.items():
+        html = html.replace(placeholder, val)
     return html

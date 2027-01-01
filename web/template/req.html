@@ -2,82 +2,483 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta property="og:image" content="https://i.ibb.co/M8S0Zzj/live-streaming.png" itemprop="thumbnailUrl">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Isaimini Prime - %s</title>
-    <link rel="stylesheet" type='text/css' href="https://drive----google.com/uc?export=view&id=1pVLG4gZy7jdow3sO-wFS06aP_A9QX0O6">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Raleway">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Delius">
-    <link rel="stylesheet" href="https://cdn.plyr.io/3.6.9/plyr.css" />
-    
-        									 
-<style>
-      marquee{
-      font-size: 30px;
-      font-weight: 800;
-      color: Blue;
-      font-family: sans-serif;
-      }
-    </style>
+    <meta name="theme-color" content="#090b10">
+    <meta property="og:title" content="__HEADING__">
+    <meta property="og:image" content="https://i.ibb.co/M8S0Zzj/live-streaming.png">
+    <title>Isaimini Prime - __HEADING__</title>
     <style>
-      marquee{
-      font-size: 30px;
-      font-weight: 800;
-      color: Blue;
-      font-family: sans-serif;
-      }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #090b10;
+            --surface: #111521;
+            --surface-2: #171d2e;
+            --border: #232b42;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --vlc: #f97316;
+            --mx: #0ea5e9;
+            --playit: #ef4444;
+            --dl: #22c55e;
+            --radius: 14px;
+        }
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.45;
+            -webkit-font-smoothing: antialiased;
+        }
+        .wrap {
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 16px 14px 36px;
+        }
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text);
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: 0.2px;
+        }
+        .brand-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #fb7185, #f97316);
+            flex-shrink: 0;
+        }
+        .tg-pill {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: var(--surface);
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .tg-pill:hover { border-color: var(--accent); background: var(--surface-2); }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+        .player-shell {
+            background: #000;
+            width: 100%;
+            position: relative;
+        }
+        video.player {
+            display: block;
+            width: 100%;
+            max-height: 70vh;
+            background: #000;
+        }
+        .audio-shell {
+            padding: 28px 18px;
+            background: linear-gradient(180deg, #13192b, #0c101b);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+        audio.player { width: 100%; max-width: 640px; }
+        .audio-badge {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            display: grid;
+            place-items: center;
+            color: var(--accent);
+        }
+        .controls-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 14px;
+            background: var(--surface-2);
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+        .ctrl-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .chip {
+            appearance: none;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+        }
+        .chip:hover { border-color: var(--accent); }
+        .chip.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #06131f;
+        }
+        .meta {
+            padding: 14px 16px 16px;
+        }
+        .badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        .badge {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--muted);
+        }
+        .badge.type { color: var(--accent); }
+        .filename {
+            font-size: 16px;
+            font-weight: 650;
+            color: var(--text);
+            word-break: break-word;
+            line-height: 1.35;
+        }
+        .section-title {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--muted);
+            margin: 18px 0 10px;
+        }
+        .actions {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        @media (min-width: 640px) {
+            .actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 14px;
+            border-radius: 11px;
+            border: 1px solid transparent;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            color: #fff;
+            background: var(--surface-2);
+            transition: transform 0.1s ease, filter 0.15s ease, border-color 0.15s ease;
+        }
+        .btn:hover { filter: brightness(1.08); }
+        .btn:active { transform: scale(0.98); }
+        .btn-vlc { background: var(--vlc); color: #1a0b00; }
+        .btn-mx { background: var(--mx); color: #041521; }
+        .btn-playit { background: var(--playit); color: #fff; }
+        .btn-dl { background: var(--dl); color: #052211; }
+        .util-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .btn-ghost {
+            flex: 1 1 140px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px 12px;
+            font-size: 13px;
+        }
+        .btn-ghost:hover { border-color: var(--accent); background: var(--surface-2); }
+        details.tips {
+            margin-top: 16px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+        details.tips summary {
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--muted);
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        details.tips summary::-webkit-details-marker { display: none; }
+        details.tips summary::after { content: "+"; font-size: 16px; color: var(--accent); }
+        details.tips[open] summary::after { content: "−"; }
+        .tips-body {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .tips-body ul { padding-left: 18px; display: grid; gap: 6px; }
+        .tips-body a { color: var(--accent); text-decoration: none; }
+        .footer {
+            margin-top: 22px;
+            text-align: center;
+            font-size: 12px;
+            color: var(--muted);
+            display: grid;
+            gap: 6px;
+        }
+        .footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 20px;
+            transform: translateX(-50%);
+            background: #16a34a;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 9px 16px;
+            border-radius: 999px;
+            border: 1px solid #22c55e;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.18s ease;
+            z-index: 50;
+        }
+        .toast.show { opacity: 1; }
     </style>
 </head>
-
 <body>
-	
-    <header>
-	<center><h1><a href="https://telegram.me/isaimini_updates">Isaimini Prime</a></h1></center>    
-        <marquee bgcolor="#f7f305"
-<div class="toogle"></div>
-        <div id="file-name">
-            %s
+    <main class="wrap">
+        <header class="topbar">
+            <a class="brand" href="https://telegram.me/isaimini_updates" target="_blank" rel="noopener">
+                <span class="brand-dot" aria-hidden="true"></span>
+                <span>Isaimini Prime</span>
+            </a>
+            <a class="tg-pill" href="https://telegram.me/isaimini_updates" target="_blank" rel="noopener">Join Updates</a>
+        </header>
+
+        <section class="card">
+            __PLAYER_BLOCK__
+            <div class="controls-bar">
+                <div class="ctrl-group">
+                    <button type="button" class="chip" data-skip="-10">−10s</button>
+                    <button type="button" class="chip" data-skip="10">+10s</button>
+                    <button type="button" class="chip" id="pipBtn" hidden>PiP</button>
+                </div>
+                <div class="ctrl-group" id="speedGroup" aria-label="Playback speed">
+                    <button type="button" class="chip" data-speed="0.75">0.75x</button>
+                    <button type="button" class="chip active" data-speed="1">1x</button>
+                    <button type="button" class="chip" data-speed="1.25">1.25x</button>
+                    <button type="button" class="chip" data-speed="1.5">1.5x</button>
+                    <button type="button" class="chip" data-speed="2">2x</button>
+                </div>
+            </div>
+            <div class="meta">
+                <div class="badges">
+                    <span class="badge type">__MEDIA_LABEL__</span>
+                    <span class="badge">__FILE_SIZE__</span>
+                </div>
+                <h1 class="filename">__FILE_NAME__</h1>
+            </div>
+        </section>
+
+        <h2 class="section-title">Open in External Player or Download</h2>
+        <div class="actions">
+            <a id="vlcBtn" class="btn btn-vlc" href="__VLC_HREF__" rel="noopener">
+                <span>VLC Player</span>
+            </a>
+            <a id="mxBtn" class="btn btn-mx" href="__MX_URL__" rel="noopener">
+                <span>MX Player</span>
+            </a>
+            <a id="playitBtn" class="btn btn-playit" href="__PLAYIT_URL__" rel="noopener">
+                <span>Playit</span>
+            </a>
+            <a class="btn btn-dl" href="__DOWNLOAD_URL__" download>
+                <span>Download</span>
+            </a>
         </div>
-</marquee>
-    </header>
 
-    <div class="container">
-        <tag src="%s" class="player"></tag>
-    </div>
+        <div class="util-row">
+            <button type="button" class="btn btn-ghost" id="copyBtn">Copy Stream Link</button>
+            <button type="button" class="btn btn-ghost" id="shareBtn" hidden>Share Link</button>
+            <button type="button" class="btn btn-ghost" id="mxProToggle" hidden>Switch to MX Pro</button>
+        </div>
 
-    <footer>
-	    <center><h4>Video not playing? Try reloading the page or Please download and watch.</h4></center>
-	    <center><p><h2>Share and Support Us on:-  👉<a href="https://telegram.me/isaimini_updates">Telegram</a>👈</h3></p></center>
-	    <center><p><h3>For Promoting your content and TG Bot development Contact:-   👉<a href="https://telegram.me/isaiminiprime_admin">Admin</a>👈</h3></p></center>
-	    
-    </footer>
-    <script src="https://cdn.plyr.io/3.6.9/plyr.js"></script>
-	<script>
-        const controls = [
-              'play-large',
-              'rewind',
-              'play', 
-              'fast-forward', 
-              'progress', 
-              'current-time',
-              'duration',
-              'mute',
-              'volume',
-              'captions',
-              'settings',
-              'pip',
-              'airplay',
-              'download',
-              'fullscreen'
-            ];
-        document.addEventListener('DOMContentLoaded', () => {
-            const player = Plyr.setup('.player', { controls });
-        });
+        <details class="tips">
+            <summary>Video not playing or VLC not opening?</summary>
+            <div class="tips-body">
+                <ul>
+                    <li>Mobile browsers often cannot decode <strong>MKV, HEVC (x265), or AC3/EAC3</strong> audio inline — tap <strong>VLC Player</strong> or <strong>MX Player</strong> above.</li>
+                    <li>If <strong>VLC Player</strong> does not open automatically, make sure <a href="https://www.videolan.org/vlc/" target="_blank" rel="noopener">VLC</a> is installed, or tap <strong>Copy Stream Link</strong> → VLC → <em>More / Media → Open Network Stream</em> and paste it.</li>
+                    <li>Desktop keyboard shortcuts: <code>Space</code> play/pause, <code>←</code>/<code>→</code> seek ±10s, <code>M</code> mute, <code>F</code> fullscreen.</li>
+                </ul>
+            </div>
+        </details>
 
-        const body = document.querySelector('body');
-        const footer = document.querySelector('footer');
-        const toogle = document.querySelector('.toogle');
+        <footer class="footer">
+            <div>Share and support us on <a href="https://telegram.me/isaimini_updates" target="_blank" rel="noopener">Telegram</a></div>
+            <div>For promotion &amp; bot development contact <a href="https://telegram.me/isaiminiprime_admin" target="_blank" rel="noopener">Admin</a></div>
+        </footer>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">Link copied</div>
+
+    <script>
+        (function () {
+            var streamUrl = __STREAM_URL_JSON__;
+            var vlcAndroid = __VLC_ANDROID_JSON__;
+            var vlcScheme = __VLC_SCHEME_JSON__;
+            var mxFree = __MX_FREE_JSON__;
+            var mxPro = __MX_PRO_JSON__;
+            var ua = navigator.userAgent || "";
+            var isAndroid = /Android/i.test(ua);
+
+            var vlcBtn = document.getElementById("vlcBtn");
+            if (vlcBtn) vlcBtn.href = isAndroid ? vlcAndroid : vlcScheme;
+
+            var mxBtn = document.getElementById("mxBtn");
+            var mxProToggle = document.getElementById("mxProToggle");
+            var usingPro = false;
+            if (isAndroid && mxProToggle && mxBtn) {
+                mxProToggle.hidden = false;
+                mxProToggle.addEventListener("click", function () {
+                    usingPro = !usingPro;
+                    mxBtn.href = usingPro ? mxPro : mxFree;
+                    mxBtn.textContent = usingPro ? "MX Player Pro" : "MX Player";
+                    mxProToggle.textContent = usingPro ? "Switch to MX Free" : "Switch to MX Pro";
+                });
+            }
+
+            var media = document.getElementById("player");
+            var toast = document.getElementById("toast");
+            var toastTimer = null;
+            function showToast(msg) {
+                toast.textContent = msg;
+                toast.classList.add("show");
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 1800);
+            }
+
+            document.querySelectorAll("[data-skip]").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    if (!media) return;
+                    var delta = parseFloat(btn.getAttribute("data-skip"));
+                    media.currentTime = Math.max(0, (media.currentTime || 0) + delta);
+                });
+            });
+
+            var speedButtons = document.querySelectorAll("[data-speed]");
+            speedButtons.forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    if (!media) return;
+                    media.playbackRate = parseFloat(btn.getAttribute("data-speed"));
+                    speedButtons.forEach(function (b) { b.classList.remove("active"); });
+                    btn.classList.add("active");
+                });
+            });
+
+            var pipBtn = document.getElementById("pipBtn");
+            if (media && media.tagName === "VIDEO" && document.pictureInPictureEnabled) {
+                pipBtn.hidden = false;
+                pipBtn.addEventListener("click", function () {
+                    if (document.pictureInPictureElement) {
+                        document.exitPictureInPicture().catch(function () {});
+                    } else {
+                        media.requestPictureInPicture().catch(function () {});
+                    }
+                });
+            }
+
+            document.addEventListener("keydown", function (e) {
+                if (!media || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || "")) return;
+                if (e.code === "Space") {
+                    e.preventDefault();
+                    media.paused ? media.play().catch(function () {}) : media.pause();
+                } else if (e.code === "ArrowLeft") {
+                    media.currentTime = Math.max(0, (media.currentTime || 0) - 10);
+                } else if (e.code === "ArrowRight") {
+                    media.currentTime = (media.currentTime || 0) + 10;
+                } else if (e.key === "m" || e.key === "M") {
+                    media.muted = !media.muted;
+                } else if ((e.key === "f" || e.key === "F") && media.tagName === "VIDEO") {
+                    if (document.fullscreenElement) {
+                        document.exitFullscreen().catch(function () {});
+                    } else if (media.requestFullscreen) {
+                        media.requestFullscreen().catch(function () {});
+                    }
+                }
+            });
+
+            var copyBtn = document.getElementById("copyBtn");
+            copyBtn.addEventListener("click", function () {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(streamUrl).then(function () {
+                        showToast("Stream link copied");
+                    }).catch(function () { fallbackCopy(); });
+                } else {
+                    fallbackCopy();
+                }
+            });
+            function fallbackCopy() {
+                var ta = document.createElement("textarea");
+                ta.value = streamUrl;
+                ta.setAttribute("readonly", "");
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand("copy");
+                    showToast("Stream link copied");
+                } catch (_) {
+                    showToast("Copy failed");
+                }
+                document.body.removeChild(ta);
+            }
+
+            var shareBtn = document.getElementById("shareBtn");
+            if (navigator.share) {
+                shareBtn.hidden = false;
+                shareBtn.addEventListener("click", function () {
+                    navigator.share({ title: document.title, url: streamUrl }).catch(function () {});
+                });
+            }
+        })();
     </script>
 </body>
 </html>

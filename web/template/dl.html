@@ -2,71 +2,200 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta property="og:image" content="https://i.ibb.co/M8S0Zzj/live-streaming.png" itemprop="thumbnailUrl">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>%s</title>
-    <link rel="stylesheet" type='text/css' href="https://drive------google.com/uc?export=view&id=1pVLG4gZy7jdow3sO-wFS06aP_A9QX0O6">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Raleway">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Delius">
-    
+    <meta name="theme-color" content="#090b10">
+    <meta property="og:title" content="__HEADING__">
+    <meta property="og:image" content="https://i.ibb.co/M8S0Zzj/live-streaming.png">
+    <title>Isaimini Prime - __HEADING__</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #090b10;
+            --surface: #111521;
+            --surface-2: #171d2e;
+            --border: #232b42;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --vlc: #f97316;
+            --dl: #22c55e;
+            --radius: 14px;
+        }
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 14px;
+            line-height: 1.45;
+            -webkit-font-smoothing: antialiased;
+        }
+        .card {
+            width: 100%;
+            max-width: 520px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 26px 22px;
+            text-align: center;
+        }
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--muted);
+            text-decoration: none;
+            margin-bottom: 18px;
+        }
+        .brand-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #fb7185, #f97316);
+        }
+        .icon-box {
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            margin: 0 auto 14px;
+            display: grid;
+            place-items: center;
+            font-size: 24px;
+            color: var(--accent);
+            font-weight: 800;
+        }
+        .filename {
+            font-size: 17px;
+            font-weight: 700;
+            word-break: break-word;
+            margin-bottom: 10px;
+        }
+        .size-pill {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent);
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            padding: 4px 12px;
+            border-radius: 999px;
+            margin-bottom: 20px;
+        }
+        .btn-stack {
+            display: grid;
+            gap: 10px;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 13px 16px;
+            border-radius: 11px;
+            border: 1px solid transparent;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            transition: transform 0.1s ease, filter 0.15s ease, border-color 0.15s ease;
+        }
+        .btn:hover { filter: brightness(1.08); }
+        .btn:active { transform: scale(0.98); }
+        .btn-dl { background: var(--dl); color: #052211; }
+        .btn-vlc { background: var(--vlc); color: #1a0b00; }
+        .btn-ghost {
+            background: var(--surface-2);
+            border-color: var(--border);
+            color: var(--text);
+        }
+        .btn-ghost:hover { border-color: var(--accent); }
+        .hint {
+            margin-top: 16px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+        .hint a { color: var(--accent); text-decoration: none; font-weight: 600; }
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 20px;
+            transform: translateX(-50%);
+            background: #16a34a;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 9px 16px;
+            border-radius: 999px;
+            border: 1px solid #22c55e;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.18s ease;
+        }
+        .toast.show { opacity: 1; }
+    </style>
 </head>
-
-
-    <header>
-        <marquee bgcolor="#f7f305"
-        <div class="toogle"></div>
-        <div id="file-name" class="cyber">
-            %s
-        </div>
-        </marquee>
-    </header>
-
-    <div class="container">
-        <a href=%s>
-            <button class="cybr-btn">
-                Download
-                <span aria-hidden>_</span>
-                <span aria-hidden class="cybr-btn__glitch">_404 Error</span>
-                <span aria-hidden class="cybr-btn__tag">_%s</span>
-            </button>
+<body>
+    <main class="card">
+        <a class="brand" href="https://telegram.me/isaimini_updates" target="_blank" rel="noopener">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span>Isaimini Prime</span>
         </a>
-    </div>
+        <div class="icon-box" aria-hidden="true">↓</div>
+        <h1 class="filename">__FILE_NAME__</h1>
+        <div class="size-pill">__FILE_SIZE__</div>
+        <div class="btn-stack">
+            <a class="btn btn-dl" href="__DOWNLOAD_URL__" download>Download File</a>
+            <a id="vlcBtn" class="btn btn-vlc" href="__VLC_HREF__" rel="noopener">Open in VLC Player</a>
+            <button type="button" class="btn btn-ghost" id="copyBtn">Copy Direct Link</button>
+        </div>
+        <p class="hint">
+            Browser preview unavailable for this format — download or open in VLC.<br>
+            <a href="https://telegram.me/isaimini_updates" target="_blank" rel="noopener">Join Telegram Updates</a>
+        </p>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite">Link copied</div>
+    <script>
+        (function () {
+            var streamUrl = __STREAM_URL_JSON__;
+            var isAndroid = /Android/i.test(navigator.userAgent || "");
+            var vlcBtn = document.getElementById("vlcBtn");
+            if (vlcBtn) vlcBtn.href = isAndroid ? __VLC_ANDROID_JSON__ : __VLC_SCHEME_JSON__;
 
-
-
-
-   <footer>
-	   <center><h4>Video not playing? Possibly because your browser or the player doesn't support codec. Please download and watch.</h4></center>
-	   
-    </footer>
-    <script src="https://cdn.plyr.io/3.6.9/plyr.js"></script>
-	<script>
-        const controls = [
-              'play-large',
-              'rewind',
-              'play', 
-              'fast-forward', 
-              'progress', 
-              'current-time',
-              'duration',
-              'mute',
-              'volume',
-              'captions',
-              'settings',
-              'pip',
-              'airplay',
-              'download',
-              'fullscreen'
-            ];
-        document.addEventListener('DOMContentLoaded', () => {
-            const player = Plyr.setup('.player', { controls });
-        });
-
-        const body = document.querySelector('body');
-        const title = document.querySelector('#file-name');
-        const footer = document.querySelector('footer');
-        const toogle = document.querySelector('.toogle');
+            var toast = document.getElementById("toast");
+            var timer = null;
+            function showToast(msg) {
+                toast.textContent = msg;
+                toast.classList.add("show");
+                clearTimeout(timer);
+                timer = setTimeout(function () { toast.classList.remove("show"); }, 1800);
+            }
+            document.getElementById("copyBtn").addEventListener("click", function () {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(streamUrl).then(function () { showToast("Direct link copied"); }).catch(fallbackCopy);
+                } else {
+                    fallbackCopy();
+                }
+            });
+            function fallbackCopy() {
+                var ta = document.createElement("textarea");
+                ta.value = streamUrl;
+                ta.setAttribute("readonly", "");
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand("copy"); showToast("Direct link copied"); } catch (_) { showToast("Copy failed"); }
+                document.body.removeChild(ta);
+            }
+        })();
     </script>
 </body>
 </html>
