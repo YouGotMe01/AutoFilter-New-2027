@@ -955,58 +955,67 @@ async def cb_handler(client: Client, query: CallbackQuery):
             buttons = [
                 [
                     InlineKeyboardButton('𝖥𝗂𝗅𝗍𝖾𝗋 𝖡𝗎𝗍𝗍𝗈𝗇',
-                                         callback_data=f'setgs#button#{settings["button"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#button#{settings["button"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('𝖲𝗂𝗇𝗀𝗅𝖾 𝖡𝗎𝗍𝗍𝗈𝗇' if settings["button"] else '𝖣𝗈𝗎𝖻𝗅𝖾',
                                          callback_data=f'setgs#button#{settings["button"]}#{str(grp_id)}')
                 ],
                 [
-                    InlineKeyboardButton('𝖥𝗂𝗅𝖾 𝖲𝖾𝗇𝖽 𝖬𝗈𝖽𝖾', callback_data=f'setgs#botpm#{settings["botpm"]}#{str(grp_id)}'),
+                    InlineKeyboardButton('𝖥𝗂𝗅𝖾 𝖲𝖾𝗇𝖽 𝖬𝗈𝖽𝖾', callback_data=f'setgs#botpm#{settings["botpm"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('𝖬𝖺𝗇𝗎𝖺𝗅 𝖲𝗍𝖺𝗋𝗍' if settings["botpm"] else '𝖠𝗎𝗍𝗈 𝖲𝖾𝗇𝖽',
                                          callback_data=f'setgs#botpm#{settings["botpm"]}#{str(grp_id)}')
                 ],
                 [
                     InlineKeyboardButton('𝖯𝗋𝗈𝗍𝖾𝖼𝗍 𝖢𝗈𝗇𝗍𝖾𝗇𝗍',
-                                         callback_data=f'setgs#file_secure#{settings["file_secure"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#file_secure#{settings["file_secure"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('✅ 𝖮𝗇' if settings["file_secure"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#file_secure#{settings["file_secure"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["file_secure"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["file_secure"] else enums.ButtonStyle.DANGER)
                 ],
                 [
-                    InlineKeyboardButton('𝖨𝖬𝖣𝖻', callback_data=f'setgs#imdb#{settings["imdb"]}#{str(grp_id)}'),
+                    InlineKeyboardButton('𝖨𝖬𝖣𝖻', callback_data=f'setgs#imdb#{settings["imdb"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('✅ 𝖮𝗇' if settings["imdb"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#imdb#{settings["imdb"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["imdb"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["imdb"] else enums.ButtonStyle.DANGER)
                 ],
                 [
                     InlineKeyboardButton('𝖲𝗉𝖾𝗅𝗅 𝖢𝗁𝖾𝖼𝗄',
-                                         callback_data=f'setgs#spell_check#{settings["spell_check"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#spell_check#{settings["spell_check"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('✅ 𝖮𝗇' if settings["spell_check"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#spell_check#{settings["spell_check"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["spell_check"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["spell_check"] else enums.ButtonStyle.DANGER)
                 ],
                 [
-                    InlineKeyboardButton('𝖶𝖾𝗅𝖼𝗈𝗆𝖾 𝖬𝖾𝗌𝗌𝖺𝗀𝖾', callback_data=f'setgs#welcome#{settings["welcome"]}#{str(grp_id)}'),
+                    InlineKeyboardButton('𝖶𝖾𝗅𝖼𝗈𝗆𝖾 𝖬𝖾𝗌𝗌𝖺𝗀𝖾', callback_data=f'setgs#welcome#{settings["welcome"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('✅ 𝖮𝗇' if settings["welcome"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#welcome#{settings["welcome"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["welcome"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["welcome"] else enums.ButtonStyle.DANGER)
                 ],
                 [
                     InlineKeyboardButton('𝖠𝗎𝗍𝗈 𝖣𝖾𝗅𝖾𝗍𝖾',
-                                         callback_data=f'setgs#auto_delete#{settings["auto_delete"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#auto_delete#{settings["auto_delete"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('5 𝖬𝗂𝗇' if settings["auto_delete"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#auto_delete#{settings["auto_delete"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["auto_delete"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["auto_delete"] else enums.ButtonStyle.DANGER)
                 ],
                 [
                     InlineKeyboardButton('𝖠𝗎𝗍𝗈-𝖥𝗂𝗅𝗍𝖾𝗋',
-                                         callback_data=f'setgs#auto_ffilter#{settings["auto_ffilter"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#auto_ffilter#{settings["auto_ffilter"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('✅ 𝖮𝗇' if settings["auto_ffilter"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#auto_ffilter#{settings["auto_ffilter"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["auto_ffilter"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["auto_ffilter"] else enums.ButtonStyle.DANGER)
                 ],
                 [
                     InlineKeyboardButton('𝖬𝖺𝗑 𝖡𝗎𝗍𝗍𝗈𝗇𝗌',
-                                         callback_data=f'setgs#max_btn#{settings["max_btn"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#max_btn#{settings["max_btn"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('10' if settings["max_btn"] else f'{MAX_B_TN}',
                                          callback_data=f'setgs#max_btn#{settings["max_btn"]}#{str(grp_id)}')
                 ]
@@ -1042,58 +1051,67 @@ async def cb_handler(client: Client, query: CallbackQuery):
             buttons = [
                 [
                     InlineKeyboardButton('𝖥𝗂𝗅𝗍𝖾𝗋 𝖡𝗎𝗍𝗍𝗈𝗇',
-                                         callback_data=f'setgs#button#{settings["button"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#button#{settings["button"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('𝖲𝗂𝗇𝗀𝗅𝖾 𝖡𝗎𝗍𝗍𝗈𝗇' if settings["button"] else '𝖣𝗈𝗎𝖻𝗅𝖾',
                                          callback_data=f'setgs#button#{settings["button"]}#{str(grp_id)}')
                 ],
                 [
-                    InlineKeyboardButton('𝖥𝗂𝗅𝖾 𝖲𝖾𝗇𝖽 𝖬𝗈𝖽𝖾', callback_data=f'setgs#botpm#{settings["botpm"]}#{str(grp_id)}'),
+                    InlineKeyboardButton('𝖥𝗂𝗅𝖾 𝖲𝖾𝗇𝖽 𝖬𝗈𝖽𝖾', callback_data=f'setgs#botpm#{settings["botpm"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('𝖬𝖺𝗇𝗎𝖺𝗅 𝖲𝗍𝖺𝗋𝗍' if settings["botpm"] else '𝖠𝗎𝗍𝗈 𝖲𝖾𝗇𝖽',
                                          callback_data=f'setgs#botpm#{settings["botpm"]}#{str(grp_id)}')
                 ],
                 [
                     InlineKeyboardButton('𝖯𝗋𝗈𝗍𝖾𝖼𝗍 𝖢𝗈𝗇𝗍𝖾𝗇𝗍',
-                                         callback_data=f'setgs#file_secure#{settings["file_secure"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#file_secure#{settings["file_secure"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('✅ 𝖮𝗇' if settings["file_secure"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#file_secure#{settings["file_secure"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["file_secure"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["file_secure"] else enums.ButtonStyle.DANGER)
                 ],
                 [
-                    InlineKeyboardButton('𝖨𝖬𝖣𝖻', callback_data=f'setgs#imdb#{settings["imdb"]}#{str(grp_id)}'),
+                    InlineKeyboardButton('𝖨𝖬𝖣𝖻', callback_data=f'setgs#imdb#{settings["imdb"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('✅ 𝖮𝗇' if settings["imdb"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#imdb#{settings["imdb"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["imdb"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["imdb"] else enums.ButtonStyle.DANGER)
                 ],
                 [
                     InlineKeyboardButton('𝖲𝗉𝖾𝗅𝗅 𝖢𝗁𝖾𝖼𝗄',
-                                         callback_data=f'setgs#spell_check#{settings["spell_check"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#spell_check#{settings["spell_check"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('✅ 𝖮𝗇' if settings["spell_check"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#spell_check#{settings["spell_check"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["spell_check"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["spell_check"] else enums.ButtonStyle.DANGER)
                 ],
                 [
-                    InlineKeyboardButton('𝖶𝖾𝗅𝖼𝗈𝗆𝖾 𝖬𝖾𝗌𝗌𝖺𝗀𝖾', callback_data=f'setgs#welcome#{settings["welcome"]}#{str(grp_id)}'),
+                    InlineKeyboardButton('𝖶𝖾𝗅𝖼𝗈𝗆𝖾 𝖬𝖾𝗌𝗌𝖺𝗀𝖾', callback_data=f'setgs#welcome#{settings["welcome"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('✅ 𝖮𝗇' if settings["welcome"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#welcome#{settings["welcome"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["welcome"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["welcome"] else enums.ButtonStyle.DANGER)
                 ],
                 [
                     InlineKeyboardButton('𝖠𝗎𝗍𝗈 𝖣𝖾𝗅𝖾𝗍𝖾',
-                                         callback_data=f'setgs#auto_delete#{settings["auto_delete"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#auto_delete#{settings["auto_delete"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('5 𝖬𝗂𝗇' if settings["auto_delete"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#auto_delete#{settings["auto_delete"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["auto_delete"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["auto_delete"] else enums.ButtonStyle.DANGER)
                 ],
                 [
                     InlineKeyboardButton('𝖠𝗎𝗍𝗈-𝖥𝗂𝗅𝗍𝖾𝗋',
-                                         callback_data=f'setgs#auto_ffilter#{settings["auto_ffilter"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#auto_ffilter#{settings["auto_ffilter"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('✅ 𝖮𝗇' if settings["auto_ffilter"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#auto_ffilter#{settings["auto_ffilter"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["auto_ffilter"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["auto_ffilter"] else enums.ButtonStyle.DANGER)
                 ],
                 [
                     InlineKeyboardButton('𝖬𝖺𝗑 𝖡𝗎𝗍𝗍𝗈𝗇𝗌',
-                                         callback_data=f'setgs#max_btn#{settings["max_btn"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#max_btn#{settings["max_btn"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('10' if settings["max_btn"] else f'{MAX_B_TN}',
                                          callback_data=f'setgs#max_btn#{settings["max_btn"]}#{str(grp_id)}')
                 ]
@@ -1489,58 +1507,67 @@ async def cb_handler(client: Client, query: CallbackQuery):
             buttons = [
                 [
                     InlineKeyboardButton('𝖥𝗂𝗅𝗍𝖾𝗋 𝖡𝗎𝗍𝗍𝗈𝗇',
-                                         callback_data=f'setgs#button#{settings["button"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#button#{settings["button"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('𝖲𝗂𝗇𝗀𝗅𝖾 𝖡𝗎𝗍𝗍𝗈𝗇' if settings["button"] else '𝖣𝗈𝗎𝖻𝗅𝖾',
                                          callback_data=f'setgs#button#{settings["button"]}#{str(grp_id)}')
                 ],
                 [
-                    InlineKeyboardButton('𝖥𝗂𝗅𝖾 𝖲𝖾𝗇𝖽 𝖬𝗈𝖽𝖾', callback_data=f'setgs#botpm#{settings["botpm"]}#{str(grp_id)}'),
+                    InlineKeyboardButton('𝖥𝗂𝗅𝖾 𝖲𝖾𝗇𝖽 𝖬𝗈𝖽𝖾', callback_data=f'setgs#botpm#{settings["botpm"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('𝖬𝖺𝗇𝗎𝖺𝗅 𝖲𝗍𝖺𝗋𝗍' if settings["botpm"] else '𝖠𝗎𝗍𝗈 𝖲𝖾𝗇𝖽',
                                          callback_data=f'setgs#botpm#{settings["botpm"]}#{str(grp_id)}')
                 ],
                 [
                     InlineKeyboardButton('𝖯𝗋𝗈𝗍𝖾𝖼𝗍 𝖢𝗈𝗇𝗍𝖾𝗇𝗍',
-                                         callback_data=f'setgs#file_secure#{settings["file_secure"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#file_secure#{settings["file_secure"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('✅ 𝖮𝗇' if settings["file_secure"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#file_secure#{settings["file_secure"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["file_secure"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["file_secure"] else enums.ButtonStyle.DANGER)
                 ],
                 [
-                    InlineKeyboardButton('𝖨𝖬𝖣𝖻', callback_data=f'setgs#imdb#{settings["imdb"]}#{str(grp_id)}'),
+                    InlineKeyboardButton('𝖨𝖬𝖣𝖻', callback_data=f'setgs#imdb#{settings["imdb"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('✅ 𝖮𝗇' if settings["imdb"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#imdb#{settings["imdb"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["imdb"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["imdb"] else enums.ButtonStyle.DANGER)
                 ],
                 [
                     InlineKeyboardButton('𝖲𝗉𝖾𝗅𝗅 𝖢𝗁𝖾𝖼𝗄',
-                                         callback_data=f'setgs#spell_check#{settings["spell_check"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#spell_check#{settings["spell_check"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('✅ 𝖮𝗇' if settings["spell_check"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#spell_check#{settings["spell_check"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["spell_check"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["spell_check"] else enums.ButtonStyle.DANGER)
                 ],
                 [
-                    InlineKeyboardButton('𝖶𝖾𝗅𝖼𝗈𝗆𝖾 𝖬𝖾𝗌𝗌𝖺𝗀𝖾', callback_data=f'setgs#welcome#{settings["welcome"]}#{str(grp_id)}'),
+                    InlineKeyboardButton('𝖶𝖾𝗅𝖼𝗈𝗆𝖾 𝖬𝖾𝗌𝗌𝖺𝗀𝖾', callback_data=f'setgs#welcome#{settings["welcome"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('✅ 𝖮𝗇' if settings["welcome"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#welcome#{settings["welcome"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["welcome"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["welcome"] else enums.ButtonStyle.DANGER)
                 ],
                 [
                     InlineKeyboardButton('𝖠𝗎𝗍𝗈 𝖣𝖾𝗅𝖾𝗍𝖾',
-                                         callback_data=f'setgs#auto_delete#{settings["auto_delete"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#auto_delete#{settings["auto_delete"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('5 𝖬𝗂𝗇' if settings["auto_delete"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#auto_delete#{settings["auto_delete"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["auto_delete"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["auto_delete"] else enums.ButtonStyle.DANGER)
                 ],
                 [
                     InlineKeyboardButton('𝖠𝗎𝗍𝗈-𝖥𝗂𝗅𝗍𝖾𝗋',
-                                         callback_data=f'setgs#auto_ffilter#{settings["auto_ffilter"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#auto_ffilter#{settings["auto_ffilter"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('✅ 𝖮𝗇' if settings["auto_ffilter"] else '❌ 𝖮𝖿𝖿',
                                          callback_data=f'setgs#auto_ffilter#{settings["auto_ffilter"]}#{str(grp_id)}',
-                                         style=enums.ButtonStyle.SUCCESS if settings["auto_ffilter"] else enums.ButtonStyle.DEFAULT)
+                                         style=enums.ButtonStyle.SUCCESS if settings["auto_ffilter"] else enums.ButtonStyle.DANGER)
                 ],
                 [
                     InlineKeyboardButton('𝖬𝖺𝗑 𝖡𝗎𝗍𝗍𝗈𝗇𝗌',
-                                         callback_data=f'setgs#max_btn#{settings["max_btn"]}#{str(grp_id)}'),
+                                         callback_data=f'setgs#max_btn#{settings["max_btn"]}#{str(grp_id)}',
+                                         style=enums.ButtonStyle.PRIMARY),
                     InlineKeyboardButton('10' if settings["max_btn"] else f'{MAX_B_TN}',
                                          callback_data=f'setgs#max_btn#{settings["max_btn"]}#{str(grp_id)}')
                 ]
