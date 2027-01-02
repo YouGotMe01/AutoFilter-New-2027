@@ -262,13 +262,19 @@ async def media_streamer(request, message_id: int, disposition: str = "inline"):
         )
 
         resp = web.StreamResponse(status=status, headers=headers)
-        await resp.prepare(request)
         try:
+            await resp.prepare(request)
             async for chunk in body:
+                if request.transport is None or request.transport.is_closing():
+                    break
                 await resp.write(chunk)
-            await resp.write_eof()
-        except (ConnectionResetError, BrokenPipeError, asyncio.CancelledError):
+            else:
+                if request.transport is not None and not request.transport.is_closing():
+                    await resp.write_eof()
+        except (ConnectionError, asyncio.CancelledError):
             pass
+        finally:
+            await body.aclose()
         return resp
     finally:
         sem.release()
