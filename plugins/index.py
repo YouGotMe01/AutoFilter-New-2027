@@ -86,7 +86,7 @@ async def send_for_index(bot, message):
 
     if message.from_user.id in ADMINS:
         buttons = [[
-            InlineKeyboardButton('Yes', callback_data=f'index#accept#{chat_id}#{last_msg_id}#{message.from_user.id}')
+            InlineKeyboardButton('Yes', callback_data=f'index#accept#{chat_id}#{last_msg_id}#{message.from_user.id}', style=enums.ButtonStyle.SUCCESS)
         ],[
             InlineKeyboardButton('close', callback_data='close_data', style=enums.ButtonStyle.DANGER)
         ]]
@@ -104,9 +104,9 @@ async def send_for_index(bot, message):
     else:
         link = f"@{message.forward_from_chat.username}"
     buttons = [[
-        InlineKeyboardButton('Accept Index', callback_data=f'index#accept#{chat_id}#{last_msg_id}#{message.from_user.id}')
+        InlineKeyboardButton('Accept Index', callback_data=f'index#accept#{chat_id}#{last_msg_id}#{message.from_user.id}', style=enums.ButtonStyle.SUCCESS)
     ],[
-        InlineKeyboardButton('Reject Index', callback_data=f'index#reject#{chat_id}#{message.id}#{message.from_user.id}'),
+        InlineKeyboardButton('Reject Index', callback_data=f'index#reject#{chat_id}#{message.id}#{message.from_user.id}', style=enums.ButtonStyle.DANGER),
     ]]
     reply_markup = InlineKeyboardMarkup(buttons)
     await bot.send_message(

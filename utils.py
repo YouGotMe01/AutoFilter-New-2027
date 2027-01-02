@@ -658,7 +658,7 @@ async def send_all(bot, userid, files, ident):
                 file_id=file.file_id,
                 caption=f_caption,
                 protect_content=True if ident == "filep" else False,
-                reply_markup=InlineKeyboardMarkup( [ [ InlineKeyboardButton('⚔️ 𝖯𝖨𝖱𝖮 𝖴𝖯𝖣𝖠𝖳𝖤𝖲 ⚔️', url="https://t.me/piroxbots") ] ] ))
+            )
         except FloodWait as e:
             await asyncio.sleep(get_floodwait_seconds(e))
             await bot.send_cached_media(
@@ -666,4 +666,4 @@ async def send_all(bot, userid, files, ident):
                 file_id=file.file_id,
                 caption=f_caption,
                 protect_content=True if ident == "filep" else False,
-                reply_markup=InlineKeyboardMarkup( [ [ InlineKeyboardButton('⚔️ 𝖯𝖨𝖱𝖮 𝖴𝖯𝖣𝖠𝖳𝖤𝖲 ⚔️', url="https://t.me/piroxbots") ] ] ))
+            )

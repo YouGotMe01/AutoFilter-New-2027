@@ -68,7 +68,7 @@ async def start(client, message):
     
     if len(message.command) != 2 or (len(message.command) == 2 and message.command[1] == 'start'):
         buttons = [[
-                    InlineKeyboardButton('◦•●◉✿ ➕ ᴀᴅᴅ ᴍᴇ ᴛᴏ ɢʀᴏᴜᴘ ➕ ✿◉●•◦', url=f"http://t.me/{temp.U_NAME}?startgroup=true")
+                    InlineKeyboardButton('◦•●◉✿ ➕ ᴀᴅᴅ ᴍᴇ ᴛᴏ ɢʀᴏᴜᴘ ➕ ✿◉●•◦', url=f"http://t.me/{temp.U_NAME}?startgroup=true", style=enums.ButtonStyle.SUCCESS)
                 ],[
                     InlineKeyboardButton('★⭕ ᴄʜᴀɴɴᴇʟ ⭕★', url="https://t.me/isaimini_updates"),
                     InlineKeyboardButton('★⭕ ᴅᴀɪʟʏ ᴜᴘᴅᴀᴛᴇs ⭕★', url=DAILY_UPDATE_LINK)
@@ -107,9 +107,9 @@ async def start(client, message):
             try:
                 kk, file_id = message.command[1].split("_", 1)
                 pre = 'checksubp' if kk == 'filep' else 'checksub' 
-                btn.append([InlineKeyboardButton("🔄 𝖳𝗋𝗒 𝖠𝗀𝖺𝗂𝗇 🔄", callback_data=f"{pre}#{file_id}")])
+                btn.append([InlineKeyboardButton("🔄 𝖳𝗋𝗒 𝖠𝗀𝖺𝗂𝗇 🔄", callback_data=f"{pre}#{file_id}", style=enums.ButtonStyle.SUCCESS)])
             except (IndexError, ValueError):
-                btn.append([InlineKeyboardButton("🔄 𝖳𝗋𝗒 𝖠𝗀𝖺𝗂𝗇 🔄", url=f"https://t.me/{temp.U_NAME}?start={message.command[1]}")])
+                btn.append([InlineKeyboardButton("🔄 𝖳𝗋𝗒 𝖠𝗀𝖺𝗂𝗇 🔄", url=f"https://t.me/{temp.U_NAME}?start={message.command[1]}", style=enums.ButtonStyle.SUCCESS)])
         await client.send_message(
             chat_id=message.from_user.id,
             text="**Please Join My Updates Channel to use this Bot!**",
@@ -120,7 +120,7 @@ async def start(client, message):
         
     if len(message.command) == 2 and message.command[1] in ["subscribe", "error", "okay", "help"]:
         buttons = [[
-                    InlineKeyboardButton('◦•●◉✿ ➕ ᴀᴅᴅ ᴍᴇ ᴛᴏ ɢʀᴏᴜᴘ ➕ ✿◉●•◦', url=f"http://t.me/{temp.U_NAME}?startgroup=true")
+                    InlineKeyboardButton('◦•●◉✿ ➕ ᴀᴅᴅ ᴍᴇ ᴛᴏ ɢʀᴏᴜᴘ ➕ ✿◉●•◦', url=f"http://t.me/{temp.U_NAME}?startgroup=true", style=enums.ButtonStyle.SUCCESS)
                 ],[
                     InlineKeyboardButton('★⭕ ᴄʜᴀɴɴᴇʟ ⭕★', url="https://t.me/isaimini_updates"),
                     InlineKeyboardButton('★⭕ ᴅᴀɪʟʏ ᴜᴘᴅᴀᴛᴇs ⭕★', url=DAILY_UPDATE_LINK)
@@ -152,7 +152,7 @@ async def start(client, message):
             reply_markup = None
         else:
             btn = [[
-                InlineKeyboardButton("◦•●◉✿📁 ʜᴇʀᴇ ɪs ʏᴏᴜʀ ғɪʟᴇ 📁✿◉●•◦", url=f'https://t.me/{temp.U_NAME}?start={verify_status["link"]}')
+                InlineKeyboardButton("◦•●◉✿📁 ʜᴇʀᴇ ɪs ʏᴏᴜʀ ғɪʟᴇ 📁✿◉●•◦", url=f'https://t.me/{temp.U_NAME}?start={verify_status["link"]}', style=enums.ButtonStyle.SUCCESS)
             ]]
             reply_markup = InlineKeyboardMarkup(btn)
         await message.reply(f"✅ Your token successfully verified and valid for: {next_verify_str}\n<blockquote>Thank You For Using Our Service!\n</blockquote>", reply_markup=reply_markup, quote=True, protect_content=False)
@@ -164,7 +164,7 @@ async def start(client, message):
         await update_verify_status(message.from_user.id, verify_token=token, link="" if data == 'inline_verify' else data)
         link = await get_shortlink(SHORTLINK_URL, SHORTLINK_API, f'https://telegram.me/{temp.U_NAME}?start=verify_{token}')
         btn = [[
-            InlineKeyboardButton("]|I{•------» 𝙲𝚕𝚒𝚌𝚔 𝚑𝚎𝚛𝚎 «------•}I|[", url=link)
+            InlineKeyboardButton("]|I{•------» 𝙲𝚕𝚒𝚌𝚔 𝚑𝚎𝚛𝚎 «------•}I|[", url=link, style=enums.ButtonStyle.SUCCESS)
         ],[
             InlineKeyboardButton(']|I{•------» 𝚃𝚞𝚝𝚘𝚛𝚒𝚊𝚕 «------•}I|[', url="https://t.me/how_to_download_isaimini/10")
         ]]
@@ -355,7 +355,7 @@ async def start(client, message):
                 chat_id=message.from_user.id,
                 file_id=file_id,
                 protect_content=True,
-                reply_markup=InlineKeyboardMarkup( [ [ InlineKeyboardButton('⭕ 𝗝𝗼𝗶𝗻 𝗠𝗮𝗶𝗻 𝗖𝗵𝗮𝗻𝗻𝗲𝗹 ⭕', url=DAILY_UPDATE_LINK) ],[InlineKeyboardButton("✛ ᴡᴀᴛᴄʜ & ᴅᴏᴡɴʟᴏᴀᴅ ✛", callback_data=f"stream#{file_id}")]] ),
+                reply_markup=InlineKeyboardMarkup( [ [ InlineKeyboardButton('⭕ 𝗝𝗼𝗶𝗻 𝗠𝗮𝗶𝗻 𝗖𝗵𝗮𝗻𝗻𝗲𝗹 ⭕', url=DAILY_UPDATE_LINK) ],[InlineKeyboardButton("✛ ᴡᴀᴛᴄʜ & ᴅᴏᴡɴʟᴏᴀᴅ ✛", callback_data=f"stream#{file_id}", style=enums.ButtonStyle.SUCCESS)]] ),
             )
             filetype = msg.media
             file = getattr(msg, filetype.value)
@@ -397,7 +397,7 @@ async def start(client, message):
         file_id=file_id,
         caption=f_caption,
         protect_content=True,
-        reply_markup=InlineKeyboardMarkup( [ [ InlineKeyboardButton('⭕ 𝗝𝗼𝗶𝗻 𝗠𝗮𝗶𝗻 𝗖𝗵𝗮𝗻𝗻𝗲𝗹 ⭕', url=DAILY_UPDATE_LINK) ],[InlineKeyboardButton("✛ ᴡᴀᴛᴄʜ & ᴅᴏᴡɴʟᴏᴀᴅ ✛", callback_data=f"stream#{file_id}")]] ),
+        reply_markup=InlineKeyboardMarkup( [ [ InlineKeyboardButton('⭕ 𝗝𝗼𝗶𝗻 𝗠𝗮𝗶𝗻 𝗖𝗵𝗮𝗻𝗻𝗲𝗹 ⭕', url=DAILY_UPDATE_LINK) ],[InlineKeyboardButton("✛ ᴡᴀᴛᴄʜ & ᴅᴏᴡɴʟᴏᴀᴅ ✛", callback_data=f"stream#{file_id}", style=enums.ButtonStyle.SUCCESS)]] ),
     )
 
 @Client.on_message(filters.command('reset_token') & filters.user(ADMINS))
@@ -499,7 +499,7 @@ async def delete_all_index(bot, message):
             [
                 [
                     InlineKeyboardButton(
-                        text="YES", callback_data="autofilter_delete"
+                        text="YES", callback_data="autofilter_delete", style=enums.ButtonStyle.DANGER
                     )
                 ],
                 [
@@ -595,6 +595,7 @@ async def settings(client, message):
                 InlineKeyboardButton(
                     '✅ 𝖮𝗇' if settings["file_secure"] else '❌ 𝖮𝖿𝖿',
                     callback_data=f'setgs#file_secure#{settings["file_secure"]}#{grp_id}',
+                    style=enums.ButtonStyle.SUCCESS if settings["file_secure"] else enums.ButtonStyle.DEFAULT,
                 ),
             ],
             [
@@ -605,6 +606,7 @@ async def settings(client, message):
                 InlineKeyboardButton(
                     '✅ 𝖮𝗇' if settings["imdb"] else '❌ 𝖮𝖿𝖿',
                     callback_data=f'setgs#imdb#{settings["imdb"]}#{grp_id}',
+                    style=enums.ButtonStyle.SUCCESS if settings["imdb"] else enums.ButtonStyle.DEFAULT,
                 ),
             ],
             [
@@ -615,6 +617,7 @@ async def settings(client, message):
                 InlineKeyboardButton(
                     '✅ 𝖮𝗇' if settings["spell_check"] else '❌ 𝖮𝖿𝖿',
                     callback_data=f'setgs#spell_check#{settings["spell_check"]}#{grp_id}',
+                    style=enums.ButtonStyle.SUCCESS if settings["spell_check"] else enums.ButtonStyle.DEFAULT,
                 ),
             ],
             [
@@ -625,6 +628,7 @@ async def settings(client, message):
                 InlineKeyboardButton(
                     '✅ 𝖮𝗇' if settings["welcome"] else '❌ 𝖮𝖿𝖿',
                     callback_data=f'setgs#welcome#{settings["welcome"]}#{grp_id}',
+                    style=enums.ButtonStyle.SUCCESS if settings["welcome"] else enums.ButtonStyle.DEFAULT,
                 ),
             ],
             [
@@ -635,6 +639,7 @@ async def settings(client, message):
                 InlineKeyboardButton(
                     '5 𝖬𝗂𝗇' if settings["auto_delete"] else '❌ 𝖮𝖿𝖿',
                     callback_data=f'setgs#auto_delete#{settings["auto_delete"]}#{grp_id}',
+                    style=enums.ButtonStyle.SUCCESS if settings["auto_delete"] else enums.ButtonStyle.DEFAULT,
                 ),
             ],
             [
@@ -645,6 +650,7 @@ async def settings(client, message):
                 InlineKeyboardButton(
                     '✅ 𝖮𝗇' if settings["auto_ffilter"] else '❌ 𝖮𝖿𝖿',
                     callback_data=f'setgs#auto_ffilter#{settings["auto_ffilter"]}#{grp_id}',
+                    style=enums.ButtonStyle.SUCCESS if settings["auto_ffilter"] else enums.ButtonStyle.DEFAULT,
                 ),
             ],
             [
