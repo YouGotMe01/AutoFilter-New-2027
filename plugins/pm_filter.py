@@ -92,7 +92,7 @@ async def give_filter(client, message):
         else:
             buttons = InlineKeyboardMarkup(
                 [
-                    [InlineKeyboardButton(']|I{•------» 𝐌𝐨𝐯𝐢𝐞 𝐒𝐞𝐚𝐫𝐜𝐡𝐢𝐧𝐠 𝐆𝐫𝐨𝐮𝐩 𝐋𝐢𝐧𝐤𝐬 «------•}I|[', url="https://t.me/movie_request_group_links")]
+                    [InlineKeyboardButton(']|I{•------» 𝐌𝐨𝐯𝐢𝐞 𝐒𝐞𝐚𝐫𝐜𝐡𝐢𝐧𝐠 𝐆𝐫𝐨𝐮𝐩 𝐋𝐢𝐧𝐤𝐬 «------•}I|[', url="https://t.me/movie_request_group_links", style=enums.ButtonStyle.SUCCESS)]
                 ]
             )
             await message.reply_text(
@@ -189,16 +189,16 @@ async def next_page(bot, query):
             btn.insert(0, 
             [
                 InlineKeyboardButton(f'📟 𝖥𝗂𝗅𝖾𝗌: {len(files)}', 'dupe'),
-                InlineKeyboardButton(f'📮 Info', 'tips'),
-                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info')
+                InlineKeyboardButton(f'📮 Info', 'tips', style=enums.ButtonStyle.SUCCESS),
+                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info', style=enums.ButtonStyle.SUCCESS)
             ]
             )
 
         else:
             btn.insert(0, 
             [
-                InlineKeyboardButton(f'📮 Info', 'tips'),
-                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info')
+                InlineKeyboardButton(f'📮 Info', 'tips', style=enums.ButtonStyle.SUCCESS),
+                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info', style=enums.ButtonStyle.SUCCESS)
             ]
             )
                 
@@ -210,16 +210,16 @@ async def next_page(bot, query):
             btn.insert(0, 
             [
                 InlineKeyboardButton(f'📟 𝖥𝗂𝗅𝖾𝗌: {len(files)}', 'dupe'),
-                InlineKeyboardButton(f'📮 Info', 'tips'),
-                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info')
+                InlineKeyboardButton(f'📮 Info', 'tips', style=enums.ButtonStyle.SUCCESS),
+                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info', style=enums.ButtonStyle.SUCCESS)
             ]
             )
 
         else:
             btn.insert(0, 
             [
-                InlineKeyboardButton(f'📮 Info', 'tips'),
-                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info')
+                InlineKeyboardButton(f'📮 Info', 'tips', style=enums.ButtonStyle.SUCCESS),
+                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info', style=enums.ButtonStyle.SUCCESS)
             ]
             )
     try:
@@ -233,26 +233,26 @@ async def next_page(bot, query):
             if n_offset == 0:
                 btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
                 btn.append(
-                    [InlineKeyboardButton("◀️ 𝖡𝖠𝖢𝖪", callback_data=f"next_{req}_{key}_{off_set}", style=enums.ButtonStyle.PRIMARY), InlineKeyboardButton(f"{math.ceil(int(offset)/10)+1} / {math.ceil(total/10)}", callback_data="pages")]
+                    [InlineKeyboardButton("◀️ 𝖡𝖠𝖢𝖪", callback_data=f"next_{req}_{key}_{off_set}", style=enums.ButtonStyle.PRIMARY), InlineKeyboardButton(f"{math.ceil(int(offset)/10)+1} / {math.ceil(total/10)}", callback_data="pages", style=enums.ButtonStyle.DANGER)]
                 )
             elif off_set is None:
                 btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
-                btn.append([InlineKeyboardButton("📃", callback_data="pages"), InlineKeyboardButton(f"{math.ceil(int(offset)/10)+1} / {math.ceil(total/10)}", callback_data="pages"), InlineKeyboardButton("𝖭𝖤𝖷𝖳 ▶️", callback_data=f"next_{req}_{key}_{n_offset}", style=enums.ButtonStyle.PRIMARY)])
+                btn.append([InlineKeyboardButton("📃", callback_data="pages", style=enums.ButtonStyle.PRIMARY), InlineKeyboardButton(f"{math.ceil(int(offset)/10)+1} / {math.ceil(total/10)}", callback_data="pages", style=enums.ButtonStyle.DANGER), InlineKeyboardButton("𝖭𝖤𝖷𝖳 ▶️", callback_data=f"next_{req}_{key}_{n_offset}", style=enums.ButtonStyle.PRIMARY)])
             else:
                 btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
                 btn.append(
                     [
                         InlineKeyboardButton("◀️ 𝖡𝖠𝖢𝖪", callback_data=f"next_{req}_{key}_{off_set}", style=enums.ButtonStyle.PRIMARY),
-                        InlineKeyboardButton(f"{math.ceil(int(offset)/10)+1} / {math.ceil(total/10)}", callback_data="pages"),
+                        InlineKeyboardButton(f"{math.ceil(int(offset)/10)+1} / {math.ceil(total/10)}", callback_data="pages", style=enums.ButtonStyle.DANGER),
                         InlineKeyboardButton("𝖭𝖤𝖷𝖳 ▶️", callback_data=f"next_{req}_{key}_{n_offset}", style=enums.ButtonStyle.PRIMARY)
                     ],
                 )
@@ -266,26 +266,26 @@ async def next_page(bot, query):
             if n_offset == 0:
                 btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
                 btn.append(
-                    [InlineKeyboardButton("◀️ 𝖡𝖠𝖢𝖪", callback_data=f"next_{req}_{key}_{off_set}", style=enums.ButtonStyle.PRIMARY), InlineKeyboardButton(f"{math.ceil(int(offset)/int(MAX_B_TN))+1} / {math.ceil(total/int(MAX_B_TN))}", callback_data="pages")]
+                    [InlineKeyboardButton("◀️ 𝖡𝖠𝖢𝖪", callback_data=f"next_{req}_{key}_{off_set}", style=enums.ButtonStyle.PRIMARY), InlineKeyboardButton(f"{math.ceil(int(offset)/int(MAX_B_TN))+1} / {math.ceil(total/int(MAX_B_TN))}", callback_data="pages", style=enums.ButtonStyle.DANGER)]
                 )
             elif off_set is None:
                 btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
-                btn.append([InlineKeyboardButton("📃", callback_data="pages"), InlineKeyboardButton(f"{math.ceil(int(offset)/int(MAX_B_TN))+1} / {math.ceil(total/int(MAX_B_TN))}", callback_data="pages"), InlineKeyboardButton("𝖭𝖤𝖷𝖳 ▶️", callback_data=f"next_{req}_{key}_{n_offset}", style=enums.ButtonStyle.PRIMARY)])
+                btn.append([InlineKeyboardButton("📃", callback_data="pages", style=enums.ButtonStyle.PRIMARY), InlineKeyboardButton(f"{math.ceil(int(offset)/int(MAX_B_TN))+1} / {math.ceil(total/int(MAX_B_TN))}", callback_data="pages", style=enums.ButtonStyle.DANGER), InlineKeyboardButton("𝖭𝖤𝖷𝖳 ▶️", callback_data=f"next_{req}_{key}_{n_offset}", style=enums.ButtonStyle.PRIMARY)])
             else:
                 btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
                 btn.append(
                     [
                         InlineKeyboardButton("◀️ 𝖡𝖠𝖢𝖪", callback_data=f"next_{req}_{key}_{off_set}", style=enums.ButtonStyle.PRIMARY),
-                        InlineKeyboardButton(f"{math.ceil(int(offset)/int(MAX_B_TN))+1} / {math.ceil(total/int(MAX_B_TN))}", callback_data="pages"),
+                        InlineKeyboardButton(f"{math.ceil(int(offset)/int(MAX_B_TN))+1} / {math.ceil(total/int(MAX_B_TN))}", callback_data="pages", style=enums.ButtonStyle.DANGER),
                         InlineKeyboardButton("𝖭𝖤𝖷𝖳 ▶️", callback_data=f"next_{req}_{key}_{n_offset}", style=enums.ButtonStyle.PRIMARY)
                     ],
                 )
@@ -302,26 +302,26 @@ async def next_page(bot, query):
             if n_offset == 0:
                 btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
                 btn.append(
-                    [InlineKeyboardButton("◀️ 𝖡𝖠𝖢𝖪", callback_data=f"next_{req}_{key}_{off_set}", style=enums.ButtonStyle.PRIMARY), InlineKeyboardButton(f"{math.ceil(int(offset)/10)+1} / {math.ceil(total/10)}", callback_data="pages")]
+                    [InlineKeyboardButton("◀️ 𝖡𝖠𝖢𝖪", callback_data=f"next_{req}_{key}_{off_set}", style=enums.ButtonStyle.PRIMARY), InlineKeyboardButton(f"{math.ceil(int(offset)/10)+1} / {math.ceil(total/10)}", callback_data="pages", style=enums.ButtonStyle.DANGER)]
                 )
             elif off_set is None:
                 btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
-                btn.append([InlineKeyboardButton("📃", callback_data="pages"), InlineKeyboardButton(f"{math.ceil(int(offset)/10)+1} / {math.ceil(total/10)}", callback_data="pages"), InlineKeyboardButton("𝖭𝖤𝖷𝖳 ▶️", callback_data=f"next_{req}_{key}_{n_offset}", style=enums.ButtonStyle.PRIMARY)])
+                btn.append([InlineKeyboardButton("📃", callback_data="pages", style=enums.ButtonStyle.PRIMARY), InlineKeyboardButton(f"{math.ceil(int(offset)/10)+1} / {math.ceil(total/10)}", callback_data="pages", style=enums.ButtonStyle.DANGER), InlineKeyboardButton("𝖭𝖤𝖷𝖳 ▶️", callback_data=f"next_{req}_{key}_{n_offset}", style=enums.ButtonStyle.PRIMARY)])
             else:
                 btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
                 btn.append(
                     [
                         InlineKeyboardButton("◀️ 𝖡𝖠𝖢𝖪", callback_data=f"next_{req}_{key}_{off_set}", style=enums.ButtonStyle.PRIMARY),
-                        InlineKeyboardButton(f"{math.ceil(int(offset)/10)+1} / {math.ceil(total/10)}", callback_data="pages"),
+                        InlineKeyboardButton(f"{math.ceil(int(offset)/10)+1} / {math.ceil(total/10)}", callback_data="pages", style=enums.ButtonStyle.DANGER),
                         InlineKeyboardButton("𝖭𝖤𝖷𝖳 ▶️", callback_data=f"next_{req}_{key}_{n_offset}", style=enums.ButtonStyle.PRIMARY)
                     ],
                 )
@@ -335,26 +335,26 @@ async def next_page(bot, query):
             if n_offset == 0:
                 btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
                 btn.append(
-                    [InlineKeyboardButton("◀️ 𝖡𝖠𝖢𝖪", callback_data=f"next_{req}_{key}_{off_set}", style=enums.ButtonStyle.PRIMARY), InlineKeyboardButton(f"{math.ceil(int(offset)/int(MAX_B_TN))+1} / {math.ceil(total/int(MAX_B_TN))}", callback_data="pages")]
+                    [InlineKeyboardButton("◀️ 𝖡𝖠𝖢𝖪", callback_data=f"next_{req}_{key}_{off_set}", style=enums.ButtonStyle.PRIMARY), InlineKeyboardButton(f"{math.ceil(int(offset)/int(MAX_B_TN))+1} / {math.ceil(total/int(MAX_B_TN))}", callback_data="pages", style=enums.ButtonStyle.DANGER)]
                 )
             elif off_set is None:
                 btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
-                btn.append([InlineKeyboardButton("📃", callback_data="pages"), InlineKeyboardButton(f"{math.ceil(int(offset)/int(MAX_B_TN))+1} / {math.ceil(total/int(MAX_B_TN))}", callback_data="pages"), InlineKeyboardButton("𝖭𝖤𝖷𝖳 ▶️", callback_data=f"next_{req}_{key}_{n_offset}", style=enums.ButtonStyle.PRIMARY)])
+                btn.append([InlineKeyboardButton("📃", callback_data="pages", style=enums.ButtonStyle.PRIMARY), InlineKeyboardButton(f"{math.ceil(int(offset)/int(MAX_B_TN))+1} / {math.ceil(total/int(MAX_B_TN))}", callback_data="pages", style=enums.ButtonStyle.DANGER), InlineKeyboardButton("𝖭𝖤𝖷𝖳 ▶️", callback_data=f"next_{req}_{key}_{n_offset}", style=enums.ButtonStyle.PRIMARY)])
             else:
                 btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
                 btn.append(
                     [
                         InlineKeyboardButton("◀️ 𝖡𝖠𝖢𝖪", callback_data=f"next_{req}_{key}_{off_set}", style=enums.ButtonStyle.PRIMARY),
-                        InlineKeyboardButton(f"{math.ceil(int(offset)/int(MAX_B_TN))+1} / {math.ceil(total/int(MAX_B_TN))}", callback_data="pages"),
+                        InlineKeyboardButton(f"{math.ceil(int(offset)/int(MAX_B_TN))+1} / {math.ceil(total/int(MAX_B_TN))}", callback_data="pages", style=enums.ButtonStyle.DANGER),
                         InlineKeyboardButton("𝖭𝖤𝖷𝖳 ▶️", callback_data=f"next_{req}_{key}_{n_offset}", style=enums.ButtonStyle.PRIMARY)
                     ],
                 )
@@ -363,7 +363,7 @@ async def next_page(bot, query):
                [InlineKeyboardButton("◦•●◉✿ 📰 𝚂𝚎𝚕𝚎𝚌𝚝 𝙻𝚊𝚗𝚐𝚞𝚊𝚐𝚎 📰 ✿◉●•◦", callback_data=f"languages#{key}#{req}#{offset}", style=enums.ButtonStyle.PRIMARY)]
               )
     btn.insert(0, [
-        InlineKeyboardButton(f'🎬 {search} 🎬', 'rkbtn')
+        InlineKeyboardButton(f'🎬 {search} 🎬', 'rkbtn', style=enums.ButtonStyle.SUCCESS)
     ])
     try:
         await query.message.edit_text(cap + files_link + end_cap, reply_markup=InlineKeyboardMarkup(btn), parse_mode=enums.ParseMode.HTML)
@@ -382,13 +382,14 @@ async def languages_cb_handler(client: Client, query: CallbackQuery):
         [
             InlineKeyboardButton(
                 text=lang.title(),
-                callback_data=f"lang_search#{lang}#{key}#{offset}#{req}"
+                callback_data=f"lang_search#{lang}#{key}#{offset}#{req}",
+                style=enums.ButtonStyle.PRIMARY
                 ),
         ]
         for lang in langs
     ]
 
-    btn.append([InlineKeyboardButton(text="⪻ ʙᴀᴄᴋ ᴛᴏ ᴍᴀɪɴ ᴘᴀɢᴇ", callback_data=f"next_{req}_{key}_{offset}", style=enums.ButtonStyle.PRIMARY)])
+    btn.append([InlineKeyboardButton(text="⪻ ʙᴀᴄᴋ ᴛᴏ ᴍᴀɪɴ ᴘᴀɢᴇ", callback_data=f"next_{req}_{key}_{offset}", style=enums.ButtonStyle.DANGER)])
     await query.message.edit_text("<b>ɪɴ ᴡʜɪᴄʜ ʟᴀɴɢᴜᴀɢᴇ ᴅᴏ ʏᴏᴜ ᴡᴀɴᴛ, sᴇʟᴇᴄᴛ ʜᴇʀᴇ</b>", disable_web_page_preview=True, reply_markup=InlineKeyboardMarkup(btn))
 
 @Client.on_callback_query(filters.regex(r"^lang_search"))
@@ -431,16 +432,16 @@ async def filter_languages_cb_handler(client: Client, query: CallbackQuery):
             btn.insert(0, 
             [
                 InlineKeyboardButton(f'📟 𝖥𝗂𝗅𝖾𝗌: {len(files)}', 'dupe'),
-                InlineKeyboardButton(f'📮 Info', 'tips'),
-                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info')
+                InlineKeyboardButton(f'📮 Info', 'tips', style=enums.ButtonStyle.SUCCESS),
+                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info', style=enums.ButtonStyle.SUCCESS)
             ]
             )
 
         else:
             btn.insert(0, 
             [
-                InlineKeyboardButton(f'📮 Info', 'tips'),
-                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info')
+                InlineKeyboardButton(f'📮 Info', 'tips', style=enums.ButtonStyle.SUCCESS),
+                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info', style=enums.ButtonStyle.SUCCESS)
             ]
             )
                 
@@ -452,36 +453,36 @@ async def filter_languages_cb_handler(client: Client, query: CallbackQuery):
             btn.insert(0, 
             [
                 InlineKeyboardButton(f'📟 𝖥𝗂𝗅𝖾𝗌: {len(files)}', 'dupe'),
-                InlineKeyboardButton(f'📮 Info', 'tips'),
-                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info')
+                InlineKeyboardButton(f'📮 Info', 'tips', style=enums.ButtonStyle.SUCCESS),
+                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info', style=enums.ButtonStyle.SUCCESS)
             ]
             )
 
         else:
             btn.insert(0, 
             [
-                InlineKeyboardButton(f'📮 Info', 'tips'),
-                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info')
+                InlineKeyboardButton(f'📮 Info', 'tips', style=enums.ButtonStyle.SUCCESS),
+                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info', style=enums.ButtonStyle.SUCCESS)
             ]
             )
     if l_offset != "":
         btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
         btn.append(
-            [InlineKeyboardButton(text=f"ᴘᴀɢᴇs 1 / {math.ceil(int(total_results) / 10)}", callback_data="pages"),
+            [InlineKeyboardButton(text=f"ᴘᴀɢᴇs 1 / {math.ceil(int(total_results) / 10)}", callback_data="pages", style=enums.ButtonStyle.DANGER),
              InlineKeyboardButton(text="𝖭𝖤𝖷𝖳 ▶️", callback_data=f"lang_next#{req}#{key}#{lang}#{l_offset}#{offset}", style=enums.ButtonStyle.PRIMARY)]
         )
     else:
         btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
         btn.append(
-            [InlineKeyboardButton(text="🚸 ɴᴏ ᴍᴏʀᴇ ᴘᴀɢᴇs 🚸", callback_data="pages")]
+            [InlineKeyboardButton(text="🚸 ɴᴏ ᴍᴏʀᴇ ᴘᴀɢᴇs 🚸", callback_data="pages", style=enums.ButtonStyle.DANGER)]
         )
-    btn.append([InlineKeyboardButton(text="⪻ ʙᴀᴄᴋ ᴛᴏ ᴍᴀɪɴ ᴘᴀɢᴇ", callback_data=f"next_{req}_{key}_{offset}", style=enums.ButtonStyle.PRIMARY)])
+    btn.append([InlineKeyboardButton(text="⪻ ʙᴀᴄᴋ ᴛᴏ ᴍᴀɪɴ ᴘᴀɢᴇ", callback_data=f"next_{req}_{key}_{offset}", style=enums.ButtonStyle.DANGER)])
     await query.message.edit_text(cap + files_link + end_cap, reply_markup=InlineKeyboardMarkup(btn), parse_mode=enums.ParseMode.HTML)
 
 
@@ -534,16 +535,16 @@ async def lang_next_page(bot, query):
             btn.insert(0, 
             [
                 InlineKeyboardButton(f'📟 𝖥𝗂𝗅𝖾𝗌: {len(files)}', 'dupe'),
-                InlineKeyboardButton(f'📮 Info', 'tips'),
-                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info')
+                InlineKeyboardButton(f'📮 Info', 'tips', style=enums.ButtonStyle.SUCCESS),
+                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info', style=enums.ButtonStyle.SUCCESS)
             ]
             )
 
         else:
             btn.insert(0, 
             [
-                InlineKeyboardButton(f'📮 Info', 'tips'),
-                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info')
+                InlineKeyboardButton(f'📮 Info', 'tips', style=enums.ButtonStyle.SUCCESS),
+                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info', style=enums.ButtonStyle.SUCCESS)
             ]
             )
                 
@@ -555,16 +556,16 @@ async def lang_next_page(bot, query):
             btn.insert(0, 
             [
                 InlineKeyboardButton(f'📟 𝖥𝗂𝗅𝖾𝗌: {len(files)}', 'dupe'),
-                InlineKeyboardButton(f'📮 Info', 'tips'),
-                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info')
+                InlineKeyboardButton(f'📮 Info', 'tips', style=enums.ButtonStyle.SUCCESS),
+                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info', style=enums.ButtonStyle.SUCCESS)
             ]
             )
 
         else:
             btn.insert(0, 
             [
-                InlineKeyboardButton(f'📮 Info', 'tips'),
-                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info')
+                InlineKeyboardButton(f'📮 Info', 'tips', style=enums.ButtonStyle.SUCCESS),
+                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info', style=enums.ButtonStyle.SUCCESS)
             ]
             )
     if 0 < l_offset <= 10:
@@ -577,32 +578,32 @@ async def lang_next_page(bot, query):
     if n_offset == 0:
         btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
         btn.append(
             [InlineKeyboardButton("◀️ 𝖡𝖠𝖢𝖪", callback_data=f"lang_next#{req}#{key}#{lang}#{b_offset}#{offset}", style=enums.ButtonStyle.PRIMARY),
-             InlineKeyboardButton(f"ᴘᴀɢᴇs {math.ceil(int(l_offset) / 10) + 1} / {math.ceil(total / 10)}", callback_data="pages")]
+             InlineKeyboardButton(f"ᴘᴀɢᴇs {math.ceil(int(l_offset) / 10) + 1} / {math.ceil(total / 10)}", callback_data="pages", style=enums.ButtonStyle.DANGER)]
         )
     elif b_offset is None:
         btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
         btn.append(
-            [InlineKeyboardButton(f"ᴘᴀɢᴇs {math.ceil(int(l_offset) / 10) + 1} / {math.ceil(total / 10)}", callback_data="pages"),
+            [InlineKeyboardButton(f"ᴘᴀɢᴇs {math.ceil(int(l_offset) / 10) + 1} / {math.ceil(total / 10)}", callback_data="pages", style=enums.ButtonStyle.DANGER),
              InlineKeyboardButton("𝖭𝖤𝖷𝖳 ▶️", callback_data=f"lang_next#{req}#{key}#{lang}#{n_offset}#{offset}", style=enums.ButtonStyle.PRIMARY)]
         )
     else:
         btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
         btn.append(
             [InlineKeyboardButton("◀️ 𝖡𝖠𝖢𝖪", callback_data=f"lang_next#{req}#{key}#{lang}#{b_offset}#{offset}", style=enums.ButtonStyle.PRIMARY),
-             InlineKeyboardButton(f"{math.ceil(int(l_offset) / 10) + 1} / {math.ceil(total / 10)}", callback_data="pages"),
+             InlineKeyboardButton(f"{math.ceil(int(l_offset) / 10) + 1} / {math.ceil(total / 10)}", callback_data="pages", style=enums.ButtonStyle.DANGER),
              InlineKeyboardButton("𝖭𝖤𝖷𝖳 ▶️", callback_data=f"lang_next#{req}#{key}#{lang}#{n_offset}#{offset}", style=enums.ButtonStyle.PRIMARY)]
         )
-    btn.append([InlineKeyboardButton(text="⪻ ʙᴀᴄᴋ ᴛᴏ ᴍᴀɪɴ ᴘᴀɢᴇ", callback_data=f"next_{req}_{key}_{offset}", style=enums.ButtonStyle.PRIMARY)])
+    btn.append([InlineKeyboardButton(text="⪻ ʙᴀᴄᴋ ᴛᴏ ᴍᴀɪɴ ᴘᴀɢᴇ", callback_data=f"next_{req}_{key}_{offset}", style=enums.ButtonStyle.DANGER)])
     await query.message.edit_text(cap + files_link + end_cap, reply_markup=InlineKeyboardMarkup(btn), parse_mode=enums.ParseMode.HTML)
 
 
@@ -627,9 +628,9 @@ async def advantage_spoll_choker(bot, query):
                 google_search = movie_.replace(" ", "+")
                 encoded_search = quote(movie_)
                 button = [[
-                    InlineKeyboardButton("🔎 Search in Google 🔍", url=f"https://www.google.com/search?q={google_search}")
+                    InlineKeyboardButton("🔎 Search in Google 🔍", url=f"https://www.google.com/search?q={google_search}", style=enums.ButtonStyle.SUCCESS)
                 ],[
-                    InlineKeyboardButton("‼️ 𝖱𝖾𝗉𝗈𝗋𝗍 𝗍𝗈 𝖺𝖽𝗆𝗂𝗇 ‼️", url=f"https://t.me/Isaiminiprime_admin_bot?text=Hi+%F0%9F%91%A4Admin%2C+I+Couldn%27t+Find+This+👉+{encoded_search}+👈+in+Your+Bots.+For+Your+Kind+Attention")
+                    InlineKeyboardButton("‼️ 𝖱𝖾𝗉𝗈𝗋𝗍 𝗍𝗈 𝖺𝖽𝗆𝗂𝗇 ‼️", url=f"https://t.me/Isaiminiprime_admin_bot?text=Hi+%F0%9F%91%A4Admin%2C+I+Couldn%27t+Find+This+👉+{encoded_search}+👈+in+Your+Bots.+For+Your+Kind+Attention", style=enums.ButtonStyle.PRIMARY)
                 ]]
                 k = await query.message.edit(script.I_CUDNT, reply_markup=InlineKeyboardMarkup(button))
                 schedule_delete(60, k)
@@ -1173,7 +1174,7 @@ async def cb_handler(client: Client, query: CallbackQuery):
                 InlineKeyboardButton("✅ 𝖴𝗉𝗅𝗈𝖺𝖽𝖾𝖽 ✅", callback_data=f"upalert#{from_user}", style=enums.ButtonStyle.SUCCESS)
               ]]
         btn2 = [[
-                 InlineKeyboardButton(']|I{•------» 𝐌𝐨𝐯𝐢𝐞 𝐒𝐞𝐚𝐫𝐜𝐡𝐢𝐧𝐠 𝐆𝐫𝐨𝐮𝐩 𝐋𝐢𝐧𝐤𝐬 «------•}I|[', url="https://t.me/isaimini_updates/110")
+                 InlineKeyboardButton(']|I{•------» 𝐌𝐨𝐯𝐢𝐞 𝐒𝐞𝐚𝐫𝐜𝐡𝐢𝐧𝐠 𝐆𝐫𝐨𝐮𝐩 𝐋𝐢𝐧𝐤𝐬 «------•}I|[', url="https://t.me/isaimini_updates/110", style=enums.ButtonStyle.SUCCESS)
                ],[
                  InlineKeyboardButton("❕ 𝖵𝗂𝖾𝗐 𝖲𝗍𝖺𝗍𝗎𝗌 ❕", url=f"https://t.me/+yAhNuU610EhhMWJh")
         ]]
@@ -1197,7 +1198,7 @@ async def cb_handler(client: Client, query: CallbackQuery):
                 InlineKeyboardButton("🔰 𝖠𝗅𝗋𝖾𝖺𝖽𝗒 𝖠𝗏𝖺𝗂𝗅𝖺𝖻𝗅𝖾 🔰", callback_data=f"alalert#{from_user}", style=enums.ButtonStyle.SUCCESS)
               ]]
         btn2 = [[
-                 InlineKeyboardButton(']|I{•------» 𝐌𝐨𝐯𝐢𝐞 𝐒𝐞𝐚𝐫𝐜𝐡𝐢𝐧𝐠 𝐆𝐫𝐨𝐮𝐩 𝐋𝐢𝐧𝐤𝐬 «------•}I|[', url="https://t.me/isaimini_updates/110")
+                 InlineKeyboardButton(']|I{•------» 𝐌𝐨𝐯𝐢𝐞 𝐒𝐞𝐚𝐫𝐜𝐡𝐢𝐧𝐠 𝐆𝐫𝐨𝐮𝐩 𝐋𝐢𝐧𝐤𝐬 «------•}I|[', url="https://t.me/isaimini_updates/110", style=enums.ButtonStyle.SUCCESS)
         ],[
                  InlineKeyboardButton("❕ 𝖵𝗂𝖾𝗐 𝖲𝗍𝖺𝗍𝗎𝗌 ❕", url=f"https://t.me/+yAhNuU610EhhMWJh")
                ]]
@@ -1255,15 +1256,15 @@ async def cb_handler(client: Client, query: CallbackQuery):
         buttons = [[
                     InlineKeyboardButton('◦•●◉✿ ➕ ᴀᴅᴅ ᴍᴇ ᴛᴏ ɢʀᴏᴜᴘ ➕ ✿◉●•◦', url=f"http://t.me/{temp.U_NAME}?startgroup=true", style=enums.ButtonStyle.SUCCESS)
                 ],[
-                    InlineKeyboardButton('★⭕ ᴄʜᴀɴɴᴇʟ ⭕★', url="https://t.me/isaimini_updates"),
-                    InlineKeyboardButton('★⭕ ᴅᴀɪʟʏ ᴜᴘᴅᴀᴛᴇs ⭕★', url=DAILY_UPDATE_LINK)
+                    InlineKeyboardButton('★⭕ ᴄʜᴀɴɴᴇʟ ⭕★', url="https://t.me/isaimini_updates", style=enums.ButtonStyle.PRIMARY),
+                    InlineKeyboardButton('★⭕ ᴅᴀɪʟʏ ᴜᴘᴅᴀᴛᴇs ⭕★', url=DAILY_UPDATE_LINK, style=enums.ButtonStyle.PRIMARY)
                 ],[
-                    InlineKeyboardButton(']|I{•---» ᴍᴏᴠɪᴇ sᴇᴀʀᴄʜɪɴɢ ɢʀᴏᴜᴘ ʟɪɴᴋs «---•}I|[', url="https://t.me/movie_request_group_links")
+                    InlineKeyboardButton(']|I{•---» ᴍᴏᴠɪᴇ sᴇᴀʀᴄʜɪɴɢ ɢʀᴏᴜᴘ ʟɪɴᴋs «---•}I|[', url="https://t.me/movie_request_group_links", style=enums.ButtonStyle.SUCCESS)
                 ],[
-                    InlineKeyboardButton('★♻️ ʜᴇʟᴘ ♻️★', callback_data='help'),
-                    InlineKeyboardButton('★♻️ ᴀʙᴏᴜᴛ ♻️★', callback_data='about'),
+                    InlineKeyboardButton('★♻️ ʜᴇʟᴘ ♻️★', callback_data='help', style=enums.ButtonStyle.PRIMARY),
+                    InlineKeyboardButton('★♻️ ᴀʙᴏᴜᴛ ♻️★', callback_data='about', style=enums.ButtonStyle.PRIMARY),
                 ],[
-                    InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+                    InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
                   ]]
         
         reply_markup = InlineKeyboardMarkup(buttons)
@@ -1647,16 +1648,16 @@ async def auto_filter(client, msg, spoll=False):
             btn.insert(0, 
             [
                 InlineKeyboardButton(f'📟 𝖥𝗂𝗅𝖾𝗌: {len(files)}', 'dupe'),
-                InlineKeyboardButton(f'📮 Info', 'tips'),
-                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info')
+                InlineKeyboardButton(f'📮 Info', 'tips', style=enums.ButtonStyle.SUCCESS),
+                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info', style=enums.ButtonStyle.SUCCESS)
             ]
             )
 
         else:
             btn.insert(0, 
             [
-                InlineKeyboardButton(f'📮 Info', 'tips'),
-                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info')
+                InlineKeyboardButton(f'📮 Info', 'tips', style=enums.ButtonStyle.SUCCESS),
+                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info', style=enums.ButtonStyle.SUCCESS)
             ]
             )
                 
@@ -1668,16 +1669,16 @@ async def auto_filter(client, msg, spoll=False):
             btn.insert(0, 
             [
                 InlineKeyboardButton(f'📟 𝖥𝗂𝗅𝖾𝗌: {len(files)}', 'dupe'),
-                InlineKeyboardButton(f'📮 Info', 'tips'),
-                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info')
+                InlineKeyboardButton(f'📮 Info', 'tips', style=enums.ButtonStyle.SUCCESS),
+                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info', style=enums.ButtonStyle.SUCCESS)
             ]
             )
 
         else:
             btn.insert(0, 
             [
-                InlineKeyboardButton(f'📮 Info', 'tips'),
-                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info')
+                InlineKeyboardButton(f'📮 Info', 'tips', style=enums.ButtonStyle.SUCCESS),
+                InlineKeyboardButton(f'🎁 𝖳𝗂𝗉𝗌', 'info', style=enums.ButtonStyle.SUCCESS)
             ])
             
     btn.insert(0,
@@ -1685,7 +1686,7 @@ async def auto_filter(client, msg, spoll=False):
               )
     if settings['button']:
         btn.insert(0, [
-            InlineKeyboardButton(f'🎬 {search} 🎬', 'rkbtn')
+            InlineKeyboardButton(f'🎬 {search} 🎬', 'rkbtn', style=enums.ButtonStyle.SUCCESS)
         ])
     
     
@@ -1694,18 +1695,18 @@ async def auto_filter(client, msg, spoll=False):
             if settings['max_btn']:
                 btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
                 btn.append(
-                    [InlineKeyboardButton("📃", callback_data="pages"), InlineKeyboardButton(text=f"1/{math.ceil(int(total_results)/10)}",callback_data="pages"), InlineKeyboardButton(text="𝖭𝖤𝖷𝖳 ▶️",callback_data=f"next_{req}_{key}_{offset}", style=enums.ButtonStyle.PRIMARY)]
+                    [InlineKeyboardButton("📃", callback_data="pages", style=enums.ButtonStyle.PRIMARY), InlineKeyboardButton(text=f"1/{math.ceil(int(total_results)/10)}",callback_data="pages", style=enums.ButtonStyle.DANGER), InlineKeyboardButton(text="𝖭𝖤𝖷𝖳 ▶️",callback_data=f"next_{req}_{key}_{offset}", style=enums.ButtonStyle.PRIMARY)]
                 )
             else:
                 btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
                 btn.append(
-                    [InlineKeyboardButton("📃", callback_data="pages"), InlineKeyboardButton(text=f"1/{math.ceil(int(total_results)/int(MAX_B_TN))}",callback_data="pages"), InlineKeyboardButton(text="𝖭𝖤𝖷𝖳 ▶️",callback_data=f"next_{req}_{key}_{offset}", style=enums.ButtonStyle.PRIMARY)]
+                    [InlineKeyboardButton("📃", callback_data="pages", style=enums.ButtonStyle.PRIMARY), InlineKeyboardButton(text=f"1/{math.ceil(int(total_results)/int(MAX_B_TN))}",callback_data="pages", style=enums.ButtonStyle.DANGER), InlineKeyboardButton(text="𝖭𝖤𝖷𝖳 ▶️",callback_data=f"next_{req}_{key}_{offset}", style=enums.ButtonStyle.PRIMARY)]
                 )
         except KeyError:
             await save_group_settings(message.chat.id, 'max_btn', False)
@@ -1713,26 +1714,26 @@ async def auto_filter(client, msg, spoll=False):
             if settings['max_btn']:
                 btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
                 btn.append(
-                    [InlineKeyboardButton("📃", callback_data="pages"), InlineKeyboardButton(text=f"1/{math.ceil(int(total_results)/10)}",callback_data="pages"), InlineKeyboardButton(text="𝖭𝖤𝖷𝖳 ▶️",callback_data=f"next_{req}_{key}_{offset}", style=enums.ButtonStyle.PRIMARY)]
+                    [InlineKeyboardButton("📃", callback_data="pages", style=enums.ButtonStyle.PRIMARY), InlineKeyboardButton(text=f"1/{math.ceil(int(total_results)/10)}",callback_data="pages", style=enums.ButtonStyle.DANGER), InlineKeyboardButton(text="𝖭𝖤𝖷𝖳 ▶️",callback_data=f"next_{req}_{key}_{offset}", style=enums.ButtonStyle.PRIMARY)]
                 )
             else:
                 btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
                 btn.append(
-                    [InlineKeyboardButton("📃", callback_data="pages"), InlineKeyboardButton(text=f"1/{math.ceil(int(total_results)/int(MAX_B_TN))}",callback_data="pages"), InlineKeyboardButton(text="𝖭𝖤𝖷𝖳 ▶️",callback_data=f"next_{req}_{key}_{offset}", style=enums.ButtonStyle.PRIMARY)]
+                    [InlineKeyboardButton("📃", callback_data="pages", style=enums.ButtonStyle.PRIMARY), InlineKeyboardButton(text=f"1/{math.ceil(int(total_results)/int(MAX_B_TN))}",callback_data="pages", style=enums.ButtonStyle.DANGER), InlineKeyboardButton(text="𝖭𝖤𝖷𝖳 ▶️",callback_data=f"next_{req}_{key}_{offset}", style=enums.ButtonStyle.PRIMARY)]
                 )
     else:
         btn.append(
             [
-            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5')
+            InlineKeyboardButton('◦•●◉✿ ✅ ᴅᴏɴᴀᴛᴇ ᴍᴇ ✅ ✿◉●•◦', url='https://t.me/isaimini_donation/5', style=enums.ButtonStyle.SUCCESS)
             ])
         btn.append(
-            [InlineKeyboardButton(text="❌ 𝖭𝗈 𝖬𝗈𝗋𝖾 𝖯𝖺𝗀𝖾𝗌 𝖠𝗏𝖺𝗂𝗅𝖺𝖻𝗅𝖾 ! ❌",callback_data="pages")]
+            [InlineKeyboardButton(text="❌ 𝖭𝗈 𝖬𝗈𝗋𝖾 𝖯𝖺𝗀𝖾𝗌 𝖠𝗏𝖺𝗂𝗅𝖺𝖻𝗅𝖾 ! ❌",callback_data="pages", style=enums.ButtonStyle.DANGER)]
         )
     imdb = await get_poster(search, file=(files[0]).file_name) if settings["imdb"] else None
     TEMPLATE = settings['template']
@@ -1835,9 +1836,9 @@ async def advantage_spell_chok(client, message):
     google_search = search.replace(" ", "+")
     encoded_search = quote(search)
     button = [[
-        InlineKeyboardButton("🔎 Search in Google 🔍", url=f"https://www.google.com/search?q={google_search}")
+        InlineKeyboardButton("🔎 Search in Google 🔍", url=f"https://www.google.com/search?q={google_search}", style=enums.ButtonStyle.SUCCESS)
     ],[
-        InlineKeyboardButton("‼️ 𝖱𝖾𝗉𝗈𝗋𝗍 𝗍𝗈 𝖺𝖽𝗆𝗂𝗇 ‼️", url=f"https://t.me/Isaiminiprime_admin_bot?text=Hi+%F0%9F%91%A4Admin%2C+I+Couldn%27t+Find+This+👉+{encoded_search}+👈+in+Your+Bots.+For+Your+Kind+Attention")
+        InlineKeyboardButton("‼️ 𝖱𝖾𝗉𝗈𝗋𝗍 𝗍𝗈 𝖺𝖽𝗆𝗂𝗇 ‼️", url=f"https://t.me/Isaiminiprime_admin_bot?text=Hi+%F0%9F%91%A4Admin%2C+I+Couldn%27t+Find+This+👉+{encoded_search}+👈+in+Your+Bots.+For+Your+Kind+Attention", style=enums.ButtonStyle.PRIMARY)
     ]]
     query = SPELL_CLEAN_RE.sub("", search)
     query = query.strip()
